@@ -161,5 +161,5 @@ export interface ChatTestEvaluation {
   updatedAt?: string;
 }
 
-export type AppView = 'chat' | 'translate' | 'test' | 'results';
+export type AppView = 'chat' | 'translate' | 'live' | 'test' | 'results';
 export type ThemeMode = 'light' | 'dark';

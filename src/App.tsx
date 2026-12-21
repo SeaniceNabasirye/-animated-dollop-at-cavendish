@@ -4,11 +4,13 @@ import {
   BarChart3,
   ClipboardCheck,
   Languages,
+  Mic,
   MessageCircle,
   Moon,
   Sun,
 } from 'lucide-react';
 import { ChatView } from './components/ChatView';
+import { LiveTranslatorView } from './components/LiveTranslatorView';
 import { ResultsView } from './components/ResultsView';
 import { TestModeView } from './components/TestModeView';
 import { TranslatorView } from './components/TranslatorView';
@@ -248,6 +250,17 @@ export default function App() {
             </button>
             <button
               type="button"
+              onClick={() => setView('live')}
+              className={`min-h-[44px] px-1 border-b-2 transition-colors whitespace-nowrap shrink-0 ${
+                view === 'live'
+                  ? 'border-emerald-800 text-emerald-900 dark:border-amber-400 dark:text-amber-300'
+                  : 'border-transparent text-stone-600 hover:text-stone-900 dark:text-stone-300 dark:hover:text-white'
+              }`}
+            >
+              Live voice
+            </button>
+            <button
+              type="button"
               onClick={() => setView('test')}
               className={`min-h-[44px] px-1 border-b-2 transition-colors whitespace-nowrap shrink-0 ${
                 view === 'test'
@@ -332,6 +345,8 @@ export default function App() {
           />
         )}
 
+        {view === 'live' && <LiveTranslatorView />}
+
         {view === 'test' && (
           <TestModeView
             chatEvaluations={chatEvaluations}
@@ -369,7 +384,7 @@ export default function App() {
       {/* Mobile Fixed Bottom Thumb Navigation (< md, 64px <= 15% mobile viewport cap) */}
       <nav
         aria-label="Mobile navigation"
-        className="fixed bottom-0 left-0 right-0 z-40 grid h-16 grid-cols-4 border-t border-stone-200 bg-white/95 backdrop-blur-md dark:border-emerald-950 dark:bg-[#111915]/95 md:hidden"
+        className="fixed bottom-0 left-0 right-0 z-40 grid h-16 grid-cols-5 border-t border-stone-200 bg-white/95 backdrop-blur-md dark:border-emerald-950 dark:bg-[#111915]/95 md:hidden"
       >
         <button
           type="button"
@@ -395,6 +410,19 @@ export default function App() {
         >
           <Languages className="h-5 w-5" aria-hidden="true" />
           <span>Translator</span>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => setView('live')}
+          className={`flex flex-col items-center justify-center gap-1 text-[11px] font-semibold transition-colors ${
+            view === 'live'
+              ? 'text-emerald-800 dark:text-amber-300'
+              : 'text-stone-500 dark:text-stone-400'
+          }`}
+        >
+          <Mic className="h-5 w-5" aria-hidden="true" />
+          <span>Live</span>
         </button>
 
         <button

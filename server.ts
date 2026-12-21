@@ -5,6 +5,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { GoogleGenAI, ThinkingLevel, Type } from '@google/genai';
+import { attachLiveTranslator } from './live';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -1144,12 +1145,13 @@ async function startServer() {
     });
   }
 
-  app.listen(port, '0.0.0.0', () => {
+  const httpServer = app.listen(port, '0.0.0.0', () => {
     const models = getConfiguredModels();
     console.log(
       `Mukwano-Rafiki server listening on http://localhost:${port} (primary=${models.primaryModel}, secondary=${models.secondaryModel})`,
     );
   });
+  attachLiveTranslator(httpServer);
 }
 
 startServer().catch((err) => {
