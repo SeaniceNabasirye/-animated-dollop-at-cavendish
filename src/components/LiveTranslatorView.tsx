@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
-import { Loader2, Mic, Square } from 'lucide-react';
+import { ArrowRight, Loader2, Mic, Square } from 'lucide-react';
 import type { DomainOption, LanguageName, TargetLanguageOption } from '../types';
+import { ContextPicker } from './ContextPicker';
 import { TranscriptBlock } from './LanguageBlock';
 import { PcmPlayer, startMicrophone, type MicrophoneCapture } from '../utils/liveAudio';
 import {
@@ -31,7 +32,6 @@ const KNOWN_LANGUAGES = ['Luganda', 'Swahili', 'English'];
 
 const SOURCE_OPTIONS: SourceOption[] = ['Auto', 'Luganda', 'Swahili', 'English'];
 const TARGET_OPTIONS: TargetOption[] = ['Luganda', 'Swahili', 'English'];
-const DOMAIN_OPTIONS: DomainOption[] = ['General', 'Health', 'Market', 'School'];
 
 const EMPTY_PENDING: PendingText = { heard: '', translated: '' };
 
@@ -208,208 +208,186 @@ export function LiveTranslatorView() {
 
   const statusText =
     status === 'connecting'
-      ? 'Connecting…'
+      ? 'Connecting'
       : status === 'live'
-        ? 'Listening. Speak, then pause so the translator can reply.'
-        : 'Press Start and allow microphone access.';
+        ? 'Listening. Speak, then pause.'
+        : sameLanguage
+          ? 'Choose two different languages'
+          : 'Tap to start';
+
+  const showPending = busy && Boolean(pending.heard || pending.translated);
 
   return (
-    <div className="mx-auto max-w-3xl">
-      <section className="space-y-5" aria-label="Live voice translator">
-        <div className="rounded-2xl border border-stone-200/90 bg-white p-4 shadow-sm dark:border-emerald-950/90 dark:bg-[#141D18] sm:p-6">
-          <h2 className="text-lg font-semibold text-stone-900 dark:text-stone-100">
-            Live voice translator
-          </h2>
-          <p className="mt-1 text-sm text-stone-600 dark:text-stone-400">
-            Speak in Luganda, Swahili, or English. The spoken translation plays back, and the text
-            of each language is shown in its own box.
-          </p>
+    <div className="mx-auto w-full max-w-3xl">
+      <div className="text-center">
+        <h1 className="text-[2rem] sm:text-[2.4rem]">Live voice</h1>
+        <p className="mx-auto mt-1 max-w-md text-ink-2">
+          Speak naturally. You hear the translation, and you see both languages written out.
+        </p>
+      </div>
 
-          <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-3 sm:items-end">
-            <div>
-              <label
-                htmlFor="live-source"
-                className="mb-1.5 block text-xs font-semibold text-stone-700 dark:text-stone-300"
-              >
-                I speak
-              </label>
-              <select
-                id="live-source"
-                value={sourceLanguage}
-                disabled={busy}
-                onChange={(e) => setSourceLanguage(e.target.value as SourceOption)}
-                className="min-h-[44px] w-full rounded-xl border border-stone-300 bg-[#FAF9F5] px-3.5 py-2.5 text-sm font-medium text-stone-900 focus:border-emerald-700 focus:outline-none disabled:opacity-60 dark:border-emerald-900/80 dark:bg-[#0D1310] dark:text-stone-100 dark:focus:border-amber-400"
-              >
-                {SOURCE_OPTIONS.map((opt) => (
-                  <option key={opt} value={opt}>
-                    {opt === 'Auto' ? 'Auto-detect' : opt}
-                  </option>
-                ))}
-              </select>
-            </div>
+      {/* Language pair */}
+      <div className="mx-auto mt-8 flex max-w-xl flex-col items-stretch gap-3 sm:flex-row sm:items-end">
+        <div className="flex-1">
+          <label htmlFor="live-source" className="mb-1.5 block text-sm font-semibold">
+            I speak
+          </label>
+          <select
+            id="live-source"
+            value={sourceLanguage}
+            disabled={busy}
+            onChange={(e) => setSourceLanguage(e.target.value as SourceOption)}
+            className="field"
+          >
+            {SOURCE_OPTIONS.map((opt) => (
+              <option key={opt} value={opt}>
+                {opt === 'Auto' ? 'Detect it for me' : opt}
+              </option>
+            ))}
+          </select>
+        </div>
+        <ArrowRight className="mx-auto hidden h-5 w-5 shrink-0 text-ink-3 sm:mb-3 sm:block" aria-hidden="true" />
+        <div className="flex-1">
+          <label htmlFor="live-target" className="mb-1.5 block text-sm font-semibold">
+            Translate into
+          </label>
+          <select
+            id="live-target"
+            value={targetLanguage}
+            disabled={busy}
+            onChange={(e) => setTargetLanguage(e.target.value as TargetOption)}
+            className="field"
+          >
+            {TARGET_OPTIONS.map((opt) => (
+              <option key={opt} value={opt}>
+                {opt}
+              </option>
+            ))}
+          </select>
+        </div>
+      </div>
 
-            <div>
-              <label
-                htmlFor="live-target"
-                className="mb-1.5 block text-xs font-semibold text-stone-700 dark:text-stone-300"
-              >
-                Translate into
-              </label>
-              <select
-                id="live-target"
-                value={targetLanguage}
-                disabled={busy}
-                onChange={(e) => setTargetLanguage(e.target.value as TargetOption)}
-                className="min-h-[44px] w-full rounded-xl border border-stone-300 bg-[#FAF9F5] px-3.5 py-2.5 text-sm font-medium text-stone-900 focus:border-emerald-700 focus:outline-none disabled:opacity-60 dark:border-emerald-900/80 dark:bg-[#0D1310] dark:text-stone-100 dark:focus:border-amber-400"
-              >
-                {TARGET_OPTIONS.map((opt) => (
-                  <option key={opt} value={opt}>
-                    {opt}
-                  </option>
-                ))}
-              </select>
-            </div>
+      <div className="mt-5 flex justify-center">
+        <ContextPicker value={domain} onChange={setDomain} disabled={busy} id="live-context" />
+      </div>
 
-            <div>
-              <label
-                htmlFor="live-domain"
-                className="mb-1.5 block text-xs font-semibold text-stone-700 dark:text-stone-300"
-              >
-                Context
-              </label>
-              <select
-                id="live-domain"
-                value={domain}
-                disabled={busy}
-                onChange={(e) => setDomain(e.target.value as DomainOption)}
-                className="min-h-[44px] w-full rounded-xl border border-stone-300 bg-[#FAF9F5] px-3.5 py-2.5 text-sm font-medium text-stone-900 focus:border-emerald-700 focus:outline-none disabled:opacity-60 dark:border-emerald-900/80 dark:bg-[#0D1310] dark:text-stone-100 dark:focus:border-amber-400"
-              >
-                {DOMAIN_OPTIONS.map((opt) => (
-                  <option key={opt} value={opt}>
-                    {opt}
-                  </option>
-                ))}
-              </select>
-            </div>
-          </div>
-
-          {sameLanguage && (
-            <p className="mt-3 text-sm text-amber-800 dark:text-amber-300">
-              Choose two different languages. The translator cannot translate {sourceLanguage} into
-              itself.
-            </p>
+      {/* Microphone control */}
+      <div className="mt-10 flex flex-col items-center">
+        <div className="relative">
+          {status === 'live' && (
+            <>
+              <span className="mr-ring absolute inset-0 rounded-full bg-sun" aria-hidden="true" />
+              <span
+                className="mr-ring absolute inset-0 rounded-full bg-sun [animation-delay:0.9s]"
+                aria-hidden="true"
+              />
+            </>
           )}
+          {status === 'idle' || status === 'stopping' ? (
+            <button
+              type="button"
+              onClick={() => void handleStart()}
+              disabled={sameLanguage}
+              aria-label="Start listening"
+              className="relative flex h-24 w-24 items-center justify-center rounded-full bg-brand text-on-brand shadow-[0_12px_30px_-12px_rgba(31,58,42,0.7)] transition-transform hover:scale-[1.03] active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              <Mic className="h-9 w-9" aria-hidden="true" />
+            </button>
+          ) : (
+            <button
+              type="button"
+              onClick={handleStop}
+              aria-label={status === 'connecting' ? 'Cancel' : 'Stop listening'}
+              className="relative flex h-24 w-24 items-center justify-center rounded-full bg-sun text-[#211c16] transition-transform active:scale-[0.98]"
+            >
+              {status === 'connecting' ? (
+                <Loader2 className="h-9 w-9 animate-spin" aria-hidden="true" />
+              ) : (
+                <Square className="h-8 w-8 fill-current" aria-hidden="true" />
+              )}
+            </button>
+          )}
+        </div>
+        <p role="status" aria-live="polite" className="mt-5 font-semibold text-ink">
+          {statusText}
+        </p>
+        <p className="mt-1 text-sm text-ink-3">
+          {status === 'live' ? 'Tap the button again to stop.' : 'Wear headphones so it does not hear itself.'}
+        </p>
+      </div>
 
-          <div className="mt-5 flex flex-col gap-3 sm:flex-row sm:items-center">
-            {status === 'idle' || status === 'stopping' ? (
-              <button
-                type="button"
-                onClick={() => void handleStart()}
-                disabled={sameLanguage}
-                className="inline-flex min-h-[48px] flex-1 items-center justify-center gap-2.5 rounded-xl bg-emerald-800 px-6 py-3 text-base font-semibold text-white shadow-sm hover:bg-emerald-900 active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-65 dark:bg-emerald-600 dark:text-stone-950 dark:hover:bg-emerald-500"
-              >
-                <Mic className="h-5 w-5" aria-hidden="true" />
-                <span>Start listening</span>
-              </button>
-            ) : (
-              <button
-                type="button"
-                onClick={handleStop}
-                className="inline-flex min-h-[48px] flex-1 items-center justify-center gap-2.5 rounded-xl bg-rose-700 px-6 py-3 text-base font-semibold text-white shadow-sm hover:bg-rose-800 active:scale-[0.99] dark:bg-rose-600 dark:hover:bg-rose-500"
-              >
-                {status === 'connecting' ? (
-                  <Loader2 className="h-5 w-5 animate-spin" aria-hidden="true" />
-                ) : (
-                  <Square className="h-5 w-5" aria-hidden="true" />
-                )}
-                <span>{status === 'connecting' ? 'Cancel' : 'Stop'}</span>
+      {error && (
+        <div
+          role="alert"
+          className="mt-8 rounded-xl border border-rose-200 bg-rose-50 p-4 text-sm leading-relaxed text-rose-900 dark:border-rose-900/60 dark:bg-rose-950/40 dark:text-rose-100"
+        >
+          {error}
+        </div>
+      )}
+
+      {/* Conversation: newest first, each phrase as two language-labelled blocks */}
+      <section className="mt-12" aria-label="Translated phrases">
+        {(turns.length > 0 || showPending) && (
+          <div className="mb-4 flex items-center justify-between border-b border-line pb-3">
+            <h2 className="text-xl">This session</h2>
+            {turns.length > 0 && !busy && (
+              <button type="button" onClick={() => setTurns([])} className="btn btn-ghost !min-h-[36px] !px-2.5 !text-xs">
+                Clear
               </button>
             )}
-            <p
-              role="status"
-              aria-live="polite"
-              className="text-sm text-stone-600 dark:text-stone-400"
-            >
-              {statusText}
-            </p>
-          </div>
-
-          <p className="mt-3 text-xs text-stone-500 dark:text-stone-400">
-            Use headphones so the translator does not hear its own voice.
-          </p>
-        </div>
-
-        {error && (
-          <div
-            role="alert"
-            className="rounded-2xl border border-rose-200 bg-rose-50 p-4 text-sm leading-relaxed text-rose-900 dark:border-rose-900/60 dark:bg-rose-950/40 dark:text-rose-100"
-          >
-            {error}
           </div>
         )}
 
         <div className="space-y-4">
-          {busy && (pending.heard || pending.translated) && (
-            <article className="rounded-2xl border border-amber-300/70 bg-white p-4 shadow-sm dark:border-amber-700/50 dark:bg-[#141D18] sm:p-5">
-              <p className="mb-3 text-xs font-semibold text-amber-800 dark:text-amber-300">
-                Translating now
-              </p>
-              <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
-                <TranscriptBlock
-                  label="What you said"
-                  language={sourceLanguage === 'Auto' ? 'Auto-detected' : sourceLanguage}
-                  text={pending.heard}
-                  tone="heard"
-                  placeholder="Listening…"
-                />
-                <TranscriptBlock
-                  label="Translation"
-                  language={targetLanguage}
-                  text={pending.translated}
-                  tone="translated"
-                  placeholder="Waiting for the translation…"
-                />
-              </div>
-            </article>
-          )}
-
-          {turns.length === 0 && !(busy && (pending.heard || pending.translated)) && (
-            <p className="rounded-2xl border border-dashed border-stone-300 p-6 text-center text-sm text-stone-500 dark:border-emerald-900 dark:text-stone-400">
-              Each phrase you speak will appear here, with the original and the translation in
-              separate boxes.
-            </p>
+          {showPending && (
+            <div className="mr-rise grid grid-cols-1 gap-3 md:grid-cols-2">
+              <TranscriptBlock
+                label="Hearing"
+                language={sourceLanguage === 'Auto' ? 'Detecting' : sourceLanguage}
+                text={pending.heard}
+                tone="heard"
+                placeholder="Listening"
+              />
+              <TranscriptBlock
+                label="Translation"
+                language={targetLanguage}
+                text={pending.translated}
+                tone="translated"
+                placeholder="Waiting for you to pause"
+              />
+            </div>
           )}
 
           {turns.map((turn) => (
-            <article
-              key={turn.id}
-              className="rounded-2xl border border-stone-200/90 bg-white p-4 shadow-sm dark:border-emerald-950/90 dark:bg-[#141D18] sm:p-5"
-            >
-              <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
-                <TranscriptBlock
-                  label="What was said"
-                  language={
-                    turn.sourceLanguage === 'Auto'
-                      ? (turn.detectedLanguage ?? 'Auto-detected')
-                      : turn.sourceLanguage
-                  }
-                  text={turn.heard}
-                  tone="heard"
-                  placeholder="No speech was transcribed."
-                />
-                <TranscriptBlock
-                  label="Translation"
-                  language={turn.targetLanguage}
-                  text={turn.translated}
-                  tone="translated"
-                  placeholder="No translation was returned."
-                />
-              </div>
-            </article>
+            <div key={turn.id} className="mr-rise grid grid-cols-1 gap-3 md:grid-cols-2">
+              <TranscriptBlock
+                label="Said"
+                language={
+                  turn.sourceLanguage === 'Auto'
+                    ? (turn.detectedLanguage ?? 'Detected')
+                    : turn.sourceLanguage
+                }
+                text={turn.heard}
+                tone="heard"
+                placeholder="No speech was picked up."
+              />
+              <TranscriptBlock
+                label="Translation"
+                language={turn.targetLanguage}
+                text={turn.translated}
+                tone="translated"
+                placeholder="No translation came back."
+              />
+            </div>
           ))}
         </div>
-      </section>
 
+        {turns.length === 0 && !showPending && (
+          <p className="text-center text-sm text-ink-3">
+            Phrases you speak appear here, with what you said and the translation side by side.
+          </p>
+        )}
+      </section>
     </div>
   );
 }

@@ -1,18 +1,42 @@
-// Shared by the Live and Translator views so each language is shown in its own labelled box.
+// Each language has one colour that means that language everywhere in the app.
+// Shared by Chat, Translate and Live so a Luganda phrase always looks like Luganda.
 
-// Each language gets its own colour so the two blocks are easy to tell apart.
-const LANGUAGE_STYLE: Record<string, string> = {
-  Luganda: 'bg-sky-100 text-sky-900 dark:bg-sky-950/60 dark:text-sky-200',
-  Swahili: 'bg-amber-100 text-amber-900 dark:bg-amber-950/60 dark:text-amber-200',
-  English: 'bg-violet-100 text-violet-900 dark:bg-violet-950/60 dark:text-violet-200',
-  Auto: 'bg-stone-200 text-stone-800 dark:bg-stone-800 dark:text-stone-200',
+export type LanguageKey = 'luganda' | 'swahili' | 'english';
+
+// Finds the first known language named in text such as "Luganda and English".
+export function languageKey(name: string | undefined | null): LanguageKey | null {
+  if (!name) return null;
+  const lower = name.toLowerCase();
+  const found = (['luganda', 'swahili', 'english'] as const)
+    .map((key) => ({ key, at: lower.indexOf(key) }))
+    .filter((hit) => hit.at !== -1)
+    .sort((a, b) => a.at - b.at)[0];
+  return found ? found.key : null;
+}
+
+const TAG_CLASS: Record<LanguageKey, string> = {
+  luganda: 'bg-luganda-soft text-luganda',
+  swahili: 'bg-swahili-soft text-swahili',
+  english: 'bg-english-soft text-english',
 };
 
+const RULE_CLASS: Record<LanguageKey, string> = {
+  luganda: 'border-l-luganda',
+  swahili: 'border-l-swahili',
+  english: 'border-l-english',
+};
+
+export function languageRuleClass(name: string | undefined | null): string {
+  const key = languageKey(name);
+  return key ? RULE_CLASS[key] : 'border-l-line-strong';
+}
+
 export function LanguageTag({ language }: { language: string }) {
+  const key = languageKey(language);
   return (
     <span
-      className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold ${
-        LANGUAGE_STYLE[language] ?? LANGUAGE_STYLE.Auto
+      className={`inline-flex items-center rounded-md px-2 py-0.5 text-xs font-bold ${
+        key ? TAG_CLASS[key] : 'bg-sunken text-ink-2'
       }`}
     >
       {language}
@@ -33,25 +57,29 @@ export function TranscriptBlock({
   tone: 'heard' | 'translated';
   placeholder: string;
 }) {
-  const toneClass =
-    tone === 'heard'
-      ? 'border-stone-200 bg-[#FAF9F5] dark:border-emerald-950/80 dark:bg-[#0D1310]'
-      : 'border-emerald-200 bg-emerald-50/70 dark:border-emerald-800/60 dark:bg-emerald-950/30';
+  const isOutput = tone === 'translated';
 
   return (
-    <div className={`flex min-h-[112px] flex-col gap-2 rounded-xl border p-3.5 ${toneClass}`}>
+    <div
+      className={`flex min-h-[112px] flex-col gap-2.5 rounded-xl border-l-[3px] px-4 py-3.5 ${languageRuleClass(
+        language,
+      )} ${isOutput ? 'border border-line bg-surface' : 'bg-sunken'}`}
+      style={isOutput ? { borderLeftWidth: 3 } : undefined}
+    >
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <span className="text-xs font-semibold uppercase tracking-wide text-stone-500 dark:text-stone-400">
-          {label}
-        </span>
+        <span className="eyebrow">{label}</span>
         <LanguageTag language={language} />
       </div>
       <p
-        className={`text-base leading-relaxed ${
+        className={
           text
-            ? 'text-stone-900 dark:text-stone-100'
-            : 'italic text-stone-400 dark:text-stone-500'
-        }`}
+            ? isOutput
+              ? text.length > 140
+                ? 'text-lg leading-relaxed text-ink'
+                : 'font-display text-[1.3rem] leading-snug text-ink'
+              : 'text-base leading-relaxed text-ink'
+            : 'text-sm italic text-ink-3'
+        }
       >
         {text || placeholder}
       </p>

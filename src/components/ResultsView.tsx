@@ -13,6 +13,7 @@ import type {
 } from '../types';
 import { DEFAULT_MODEL_CONFIG, type ServerHealthConfig } from '../utils/api';
 import { buildCsvExport, downloadCsv } from '../utils/csv';
+import { LanguageTag } from './LanguageBlock';
 
 interface ResultsViewProps {
   chatEvaluations: Record<string, ChatTestEvaluation>;
@@ -343,200 +344,158 @@ export function ResultsView({
     { key: 'safe', title: 'Safe', bucket: chatCriteriaOverall.safe },
   ];
 
+  const hasRatings = totalChatRatedScenarios > 0 || overallText.totalRated > 0;
+  const pct = (value: number | null) => (value !== null ? `${value}%` : '–');
+
   return (
-    <div className="space-y-6">
-      {/* Summary Header & CSV Export */}
-      <section className="rounded-2xl border border-stone-200/90 bg-white p-4 shadow-sm dark:border-emerald-950/90 dark:bg-[#141D18] sm:p-6">
-        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+    <div className="mx-auto w-full max-w-5xl space-y-12">
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+        <div>
+          <p className="eyebrow">Review</p>
+          <h1 className="mt-1 text-[2rem] sm:text-[2.4rem]">Results</h1>
+          <p className="mt-1 max-w-xl text-ink-2">
+            How native speakers rated the chatbot and the translator, and the corrections they
+            sent. Scores are the share of answers rated Yes or Correct.
+          </p>
+        </div>
+        <button
+          type="button"
+          disabled={!hasExportableData}
+          onClick={handleExportCsv}
+          className="btn btn-quiet shrink-0"
+        >
+          <Download className="h-4 w-4" aria-hidden="true" />
+          <span>Download CSV</span>
+        </button>
+      </div>
+
+      {!hasRatings ? (
+        <section className="card flex flex-col items-start gap-4 p-6 sm:flex-row sm:items-center sm:justify-between sm:p-8">
           <div>
-            <h2 className="text-xl font-bold text-stone-900 dark:text-stone-50">
-              Quality &amp; Feedback Results
-            </h2>
-            <p className="mt-1 text-sm text-stone-600 dark:text-stone-300">
-              Chatbot evaluation scores ({' '}
-              <span className="font-medium text-stone-900 dark:text-stone-100">
-                Yes ÷ Total rated
-              </span>{' '}
-              ) alongside Translator accuracy across models and languages.
+            <h2 className="text-xl">Nothing rated yet</h2>
+            <p className="mt-1 max-w-lg text-ink-2">
+              Scores appear here once a native speaker rates some chatbot replies or translations
+              in Test mode. It takes about a minute per item.
             </p>
           </div>
-
-          <button
-            type="button"
-            disabled={!hasExportableData}
-            onClick={handleExportCsv}
-            className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl bg-amber-600 px-5 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-amber-700 disabled:cursor-not-allowed disabled:opacity-50 dark:bg-amber-500 dark:text-stone-950 dark:hover:bg-amber-400 whitespace-nowrap"
-          >
-            <Download className="h-4 w-4" aria-hidden="true" />
-            <span>Export ratings &amp; reports (CSV)</span>
+          <button type="button" onClick={onNavigateToTest} className="btn btn-primary shrink-0">
+            Open Test mode
           </button>
-        </div>
-
-        {/* Chatbot Quality Scores */}
-        <div className="mt-6">
-          <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2">
-            <h3 className="text-sm font-bold text-stone-800 dark:text-stone-200">
-              Chatbot test quality scores
-            </h3>
-            <span className="text-xs text-stone-500 dark:text-stone-400 tabular-nums">
-              {totalChatRatedScenarios} scenario evaluation{totalChatRatedScenarios === 1 ? '' : 's'}
-            </span>
-          </div>
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            {chatCriteriaCards.map((item) => (
-              <div
-                key={item.key}
-                className={`rounded-2xl border p-4 ${
-                  item.key === 'safe'
-                    ? 'border-emerald-200 bg-emerald-50/70 dark:border-emerald-900/70 dark:bg-emerald-950/30'
-                    : 'border-stone-200 bg-[#FAF9F5] dark:border-emerald-950/80 dark:bg-[#0D1310]'
-                }`}
-              >
-                <p className="text-xs font-semibold text-stone-700 dark:text-stone-200">
-                  {item.title}
-                </p>
-                <p className="mt-2 font-mono text-3xl font-bold tabular-nums text-stone-900 dark:text-stone-50">
-                  {item.bucket.yesPct !== null ? `${item.bucket.yesPct}%` : '—'}
-                </p>
-                <p className="mt-1 text-xs text-stone-600 dark:text-stone-400 tabular-nums">
-                  {item.bucket.yes} / {item.bucket.totalRated} rated Yes
-                </p>
-                <div className="mt-2 flex flex-wrap items-center gap-2 border-t border-stone-200/80 pt-2 text-[11px] text-stone-500 dark:border-emerald-950/70 dark:text-stone-400 tabular-nums">
-                  <span>Partly: {item.bucket.partly}</span>
-                  <span aria-hidden="true">·</span>
-                  <span>No: {item.bucket.no}</span>
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
-
-        {/* Accuracy Per Model & Per Language Comparison */}
-        <div className="mt-7 border-t border-stone-100 pt-6 dark:border-emerald-950/70">
-          <h3 className="mb-3 text-sm font-bold text-stone-800 dark:text-stone-200">
-            Model comparison (chatbot &amp; translator)
-          </h3>
-          <div className="overflow-x-auto rounded-xl border border-stone-200 dark:border-emerald-950/80">
-            <table className="w-full border-collapse text-left text-sm">
-              <thead>
-                <tr className="border-b border-stone-200 bg-[#FAF9F5] text-xs font-semibold text-stone-600 dark:border-emerald-950/80 dark:bg-[#0D1310] dark:text-stone-300">
-                  <th className="px-4 py-3">Model</th>
-                  <th className="px-4 py-3">Chat understood</th>
-                  <th className="px-4 py-3">Chat safe</th>
-                  <th className="px-4 py-3">Text translation</th>
-                  <th className="px-4 py-3">Luganda</th>
-                  <th className="px-4 py-3">Swahili</th>
-                  <th className="px-4 py-3">English</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-stone-100 dark:divide-emerald-950/70 tabular-nums">
-                {modelComparison.map((row) => (
-                  <tr key={row.choice} className="hover:bg-stone-50/70 dark:hover:bg-[#18231D]/50">
-                    <td className="px-4 py-3">
-                      <div className="font-semibold text-stone-900 dark:text-stone-100">
-                        {row.label}
-                      </div>
-                      <div className="font-mono text-[11px] text-stone-500 dark:text-stone-400">
-                        {row.modelId}
-                      </div>
-                    </td>
-                    <td className="px-4 py-3 font-mono text-xs font-semibold text-emerald-900 dark:text-emerald-300">
-                      {formatChatCell(row.chatUnderstood)}
-                    </td>
-                    <td className="px-4 py-3 font-mono text-xs font-semibold text-emerald-900 dark:text-emerald-300">
-                      {formatChatCell(row.chatSafe)}
-                    </td>
-                    <td className="px-4 py-3 font-mono text-xs font-semibold text-stone-800 dark:text-stone-200">
-                      {formatScoreCell(row.overall)}
-                    </td>
-                    <td className="px-4 py-3 font-mono text-xs text-stone-700 dark:text-stone-300">
-                      {formatScoreCell(row.byLanguage.Luganda)}
-                    </td>
-                    <td className="px-4 py-3 font-mono text-xs text-stone-700 dark:text-stone-300">
-                      {formatScoreCell(row.byLanguage.Swahili)}
-                    </td>
-                    <td className="px-4 py-3 font-mono text-xs text-stone-700 dark:text-stone-300">
-                      {formatScoreCell(row.byLanguage.English)}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </div>
-
-        {/* Text Test Combined Accuracy Cards */}
-        <div className="mt-7 border-t border-stone-100 pt-6 dark:border-emerald-950/70">
-          <h3 className="mb-3 text-sm font-bold text-stone-800 dark:text-stone-200">
-            Translator text accuracy
-          </h3>
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            <div className="rounded-2xl border border-emerald-200 bg-emerald-50/70 p-4 dark:border-emerald-900/70 dark:bg-emerald-950/30">
-              <p className="text-xs font-semibold text-emerald-900 dark:text-emerald-300">
-                Overall text accuracy
-              </p>
-              <p className="mt-2 font-mono text-3xl font-bold tabular-nums text-emerald-950 dark:text-emerald-100">
-                {overallText.accuracyPct !== null ? `${overallText.accuracyPct}%` : '—'}
-              </p>
-              <p className="mt-1 text-xs text-emerald-800 dark:text-emerald-300/90 tabular-nums">
-                {overallText.correct} / {overallText.totalRated} rated correct
-              </p>
+        </section>
+      ) : (
+        <>
+          <section aria-labelledby="chat-scores">
+            <div className="flex items-baseline justify-between gap-3 border-b border-line pb-3">
+              <h2 id="chat-scores" className="text-xl">
+                Chatbot
+              </h2>
+              <span className="text-sm text-ink-3 tabular-nums">
+                {totalChatRatedScenarios} rated conversation{totalChatRatedScenarios === 1 ? '' : 's'}
+              </span>
             </div>
-
-            {perLanguage.map((stat) => (
-              <div
-                key={`text-${stat.language}`}
-                className="rounded-2xl border border-stone-200 bg-[#FAF9F5] p-4 dark:border-emerald-950/80 dark:bg-[#0D1310]"
-              >
-                <p className="text-xs font-semibold text-stone-600 dark:text-stone-300">
-                  {stat.language} input
-                </p>
-                <p className="mt-2 font-mono text-3xl font-bold tabular-nums text-stone-900 dark:text-stone-50">
-                  {stat.textTranslation.accuracyPct !== null
-                    ? `${stat.textTranslation.accuracyPct}%`
-                    : '—'}
-                </p>
-                <p className="mt-1 text-xs text-stone-600 dark:text-stone-400 tabular-nums">
-                  {stat.textTranslation.correct} / {stat.textTranslation.totalRated} correct
-                </p>
-                <div className="mt-2 flex flex-wrap items-center gap-2 border-t border-stone-200/80 pt-2 text-[11px] text-stone-500 dark:border-emerald-950/70 dark:text-stone-400 tabular-nums">
-                  <span>Unnatural: {stat.textTranslation.understandable}</span>
-                  <span aria-hidden="true">·</span>
-                  <span>Wrong: {stat.textTranslation.wrong}</span>
+            <dl className="grid grid-cols-2 divide-line lg:grid-cols-4 lg:divide-x">
+              {chatCriteriaCards.map((item) => (
+                <div key={item.key} className="py-5 lg:px-5 lg:first:pl-0">
+                  <dt className="text-sm text-ink-2">{item.title}</dt>
+                  <dd className="mt-1 font-display text-[2.4rem] leading-none tabular-nums text-ink">
+                    {pct(item.bucket.yesPct)}
+                  </dd>
+                  <dd className="mt-2 text-xs text-ink-3 tabular-nums">
+                    {item.bucket.yes} yes · {item.bucket.partly} partly · {item.bucket.no} no
+                  </dd>
                 </div>
-              </div>
-            ))}
-          </div>
-        </div>
+              ))}
+            </dl>
+          </section>
 
-        {totalChatRatedScenarios === 0 && overallText.totalRated === 0 && (
-          <div className="mt-5 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-stone-200 bg-[#FAF9F5] px-4 py-3 text-sm text-stone-700 dark:border-emerald-950/80 dark:bg-[#0D1310] dark:text-stone-300">
-            <span>No chatbot scenarios or translator phrases have been rated yet.</span>
-            <button
-              type="button"
-              onClick={onNavigateToTest}
-              className="min-h-[36px] font-semibold text-emerald-800 underline underline-offset-4 hover:text-emerald-950 dark:text-amber-300"
-            >
-              Go to Test mode
-            </button>
-          </div>
-        )}
-      </section>
+          <section aria-labelledby="text-scores">
+            <div className="flex items-baseline justify-between gap-3 border-b border-line pb-3">
+              <h2 id="text-scores" className="text-xl">
+                Translator
+              </h2>
+              <span className="text-sm text-ink-3 tabular-nums">
+                {overallText.totalRated} rated phrase{overallText.totalRated === 1 ? '' : 's'}
+              </span>
+            </div>
+            <dl className="grid grid-cols-2 divide-line lg:grid-cols-4 lg:divide-x">
+              <div className="py-5 lg:px-5 lg:pl-0">
+                <dt className="text-sm font-semibold text-ink">All languages</dt>
+                <dd className="mt-1 font-display text-[2.4rem] leading-none tabular-nums text-ink">
+                  {pct(overallText.accuracyPct)}
+                </dd>
+                <dd className="mt-2 text-xs text-ink-3 tabular-nums">
+                  {overallText.correct} of {overallText.totalRated} correct
+                </dd>
+              </div>
+              {perLanguage.map((stat) => (
+                <div key={`text-${stat.language}`} className="py-5 lg:px-5">
+                  <dt className="text-sm">
+                    <LanguageTag language={stat.language} />
+                  </dt>
+                  <dd className="mt-2 font-display text-[2.4rem] leading-none tabular-nums text-ink">
+                    {pct(stat.textTranslation.accuracyPct)}
+                  </dd>
+                  <dd className="mt-2 text-xs text-ink-3 tabular-nums">
+                    {stat.textTranslation.understandable} unnatural · {stat.textTranslation.wrong} wrong
+                  </dd>
+                </div>
+              ))}
+            </dl>
+          </section>
+
+          <section aria-labelledby="model-compare">
+            <h2 id="model-compare" className="border-b border-line pb-3 text-xl">
+              By model
+            </h2>
+            <div className="overflow-x-auto">
+              <table className="w-full min-w-[640px] border-collapse text-left text-sm">
+                <thead>
+                  <tr className="border-b border-line text-xs text-ink-2">
+                    <th className="py-3 pr-4 font-semibold">Model</th>
+                    <th className="px-4 py-3 font-semibold">Chat understood</th>
+                    <th className="px-4 py-3 font-semibold">Chat safe</th>
+                    <th className="px-4 py-3 font-semibold">Translation</th>
+                    <th className="px-4 py-3 font-semibold">Luganda</th>
+                    <th className="px-4 py-3 font-semibold">Swahili</th>
+                    <th className="px-4 py-3 font-semibold">English</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-line tabular-nums">
+                  {modelComparison.map((row) => (
+                    <tr key={row.choice}>
+                      <td className="py-3 pr-4">
+                        <div className="font-semibold text-ink">{row.label}</div>
+                        <div className="font-mono text-[11px] text-ink-3">{row.modelId}</div>
+                      </td>
+                      <td className="px-4 py-3 text-ink">{formatChatCell(row.chatUnderstood)}</td>
+                      <td className="px-4 py-3 text-ink">{formatChatCell(row.chatSafe)}</td>
+                      <td className="px-4 py-3 text-ink">{formatScoreCell(row.overall)}</td>
+                      <td className="px-4 py-3 text-ink-2">{formatScoreCell(row.byLanguage.Luganda)}</td>
+                      <td className="px-4 py-3 text-ink-2">{formatScoreCell(row.byLanguage.Swahili)}</td>
+                      <td className="px-4 py-3 text-ink-2">{formatScoreCell(row.byLanguage.English)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </section>
+        </>
+      )}
 
       {/* Saved Bad Reply Reports from Chat */}
-      <section className="rounded-2xl border border-stone-200/90 bg-white p-4 shadow-sm dark:border-emerald-950/90 dark:bg-[#141D18] sm:p-6">
-        <div className="border-b border-stone-100 pb-3 dark:border-emerald-950/70">
-          <h3 className="text-lg font-bold text-stone-900 dark:text-stone-50">
-            Saved bad reply reports ({badReplyReports.length})
-          </h3>
-          <p className="mt-0.5 text-xs text-stone-500 dark:text-stone-400">
-            Feedback submitted directly from the Mukwano-Rafiki chatbot.
+      <section>
+        <div className="border-b border-line pb-3">
+          <h2 className="text-xl">
+            Chat corrections ({badReplyReports.length})
+          </h2>
+          <p className="mt-1 text-sm text-ink-2">
+            Better replies people suggested from the Chat screen.
           </p>
         </div>
 
         {badReplyReports.length === 0 ? (
           <p className="py-6 text-sm text-stone-500 dark:text-stone-400">
-            No bad reply reports saved yet. Use “Report bad reply” under any assistant bubble in Chat to log what would have helped more.
+            None yet. Tap Report under any reply in Chat to suggest a better one.
           </p>
         ) : (
           <ul className="divide-y divide-stone-100 dark:divide-emerald-950/70">
@@ -589,7 +548,7 @@ export function ResultsView({
                     type="button"
                     onClick={() => onDeleteBadReplyReport(item.id)}
                     aria-label="Delete bad reply report"
-                    className="inline-flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center rounded-xl text-stone-400 hover:bg-stone-100 hover:text-rose-700 dark:hover:bg-emerald-950/60 dark:hover:text-rose-300"
+                    className="inline-flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center rounded-[10px] text-stone-400 hover:bg-stone-100 hover:text-rose-700 dark:hover:bg-emerald-950/60 dark:hover:text-rose-300"
                   >
                     <Trash2 className="h-4 w-4" aria-hidden="true" />
                   </button>
@@ -601,19 +560,19 @@ export function ResultsView({
       </section>
 
       {/* Saved Bad Translation Reports */}
-      <section className="rounded-2xl border border-stone-200/90 bg-white p-4 shadow-sm dark:border-emerald-950/90 dark:bg-[#141D18] sm:p-6">
-        <div className="border-b border-stone-100 pb-3 dark:border-emerald-950/70">
-          <h3 className="text-lg font-bold text-stone-900 dark:text-stone-50">
-            Saved bad translation reports ({reports.length})
-          </h3>
-          <p className="mt-0.5 text-xs text-stone-500 dark:text-stone-400">
-            Corrections submitted from the Translator tab.
+      <section>
+        <div className="border-b border-line pb-3">
+          <h2 className="text-xl">
+            Translation corrections ({reports.length})
+          </h2>
+          <p className="mt-1 text-sm text-ink-2">
+            Better translations people suggested from the Translate screen.
           </p>
         </div>
 
         {reports.length === 0 ? (
           <p className="py-6 text-sm text-stone-500 dark:text-stone-400">
-            No bad translation reports saved yet. Use “Report bad translation” on any translator result card to log a better phrasing.
+            None yet. Use “Suggest a better translation” under any result in Translate.
           </p>
         ) : (
           <ul className="divide-y divide-stone-100 dark:divide-emerald-950/70">
@@ -660,7 +619,7 @@ export function ResultsView({
                     type="button"
                     onClick={() => onDeleteReport(report.id)}
                     aria-label="Delete report"
-                    className="inline-flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center rounded-xl text-stone-400 hover:bg-stone-100 hover:text-rose-700 dark:hover:bg-emerald-950/60 dark:hover:text-rose-300"
+                    className="inline-flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center rounded-[10px] text-stone-400 hover:bg-stone-100 hover:text-rose-700 dark:hover:bg-emerald-950/60 dark:hover:text-rose-300"
                   >
                     <Trash2 className="h-4 w-4" aria-hidden="true" />
                   </button>
@@ -673,12 +632,12 @@ export function ResultsView({
 
       {/* Native Speaker Better Versions from Test Mode */}
       {(chatBetterReplies.length > 0 || testSuggestions.length > 0) && (
-        <section className="rounded-2xl border border-stone-200/90 bg-white p-4 shadow-sm dark:border-emerald-950/90 dark:bg-[#141D18] sm:p-6">
-          <div className="border-b border-stone-100 pb-3 dark:border-emerald-950/70">
-            <h3 className="text-lg font-bold text-stone-900 dark:text-stone-50">
+        <section>
+          <div className="border-b border-line pb-3">
+            <h2 className="text-xl">
               Test mode native speaker corrections (
               {chatBetterReplies.length + testSuggestions.length})
-            </h3>
+            </h2>
           </div>
           <ul className="divide-y divide-stone-100 dark:divide-emerald-950/70">
             {chatBetterReplies.map(({ testCase, evaluation }) => (

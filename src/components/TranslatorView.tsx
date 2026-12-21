@@ -2,7 +2,6 @@ import { useEffect, useState } from 'react';
 import {
   ArrowRightLeft,
   Check,
-  Clock,
   Copy,
   Flag,
   Loader2,
@@ -20,7 +19,8 @@ import type {
 } from '../types';
 import { translateText } from '../utils/api';
 import { ConfidenceBadge } from './ConfidenceBadge';
-import { TranscriptBlock } from './LanguageBlock';
+import { ContextPicker } from './ContextPicker';
+import { LanguageTag, languageRuleClass } from './LanguageBlock';
 
 interface TranslatorViewProps {
   history: HistoryItem[];
@@ -33,7 +33,6 @@ interface TranslatorViewProps {
 }
 
 const TARGET_OPTIONS: TargetLanguageOption[] = ['Auto', 'Luganda', 'Swahili', 'English'];
-const DOMAIN_OPTIONS: DomainOption[] = ['General', 'Health', 'Market', 'School'];
 
 const QUICK_STARTERS: Array<{ label: string; text: string; domain: DomainOption }> = [
   {
@@ -218,45 +217,71 @@ export function TranslatorView({
     setReportSavedMessage(false);
   }
 
-  return (
-    <div className="grid grid-cols-1 gap-6 lg:grid-cols-12 lg:items-start">
-      {/* Primary Translator Column */}
-      <section className="space-y-5 lg:col-span-7" aria-label="Translator">
-        <div className="rounded-2xl border border-stone-200/90 bg-white p-4 shadow-sm dark:border-emerald-950/90 dark:bg-[#141D18] sm:p-6">
-          {/* Top metadata / auto-detect bar */}
-          <div className="mb-3 flex flex-wrap items-center justify-between gap-2 text-sm">
-            <div className="flex items-center gap-2 text-stone-600 dark:text-stone-300">
-              <span className="font-semibold text-emerald-900 dark:text-emerald-300">
-                {result ? `Detected: ${result.detected_language}` : 'Auto-detect input'}
-              </span>
-              <span aria-hidden="true">·</span>
-              <span>Luganda, Swahili, or English</span>
-            </div>
+  const detected = result?.detected_language;
+  const canSwap = Boolean(result && result.translation.trim());
 
-            {inputText.length > 0 && (
-              <button
-                type="button"
-                onClick={() => {
-                  setInputText('');
-                  setError(null);
-                }}
-                className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center gap-1.5 rounded-lg px-2.5 text-xs font-medium text-stone-600 hover:bg-stone-100 hover:text-stone-900 dark:text-stone-300 dark:hover:bg-emerald-950/60 dark:hover:text-stone-100 transition-colors"
-                aria-label="Clear input text"
-              >
-                <X className="h-4 w-4" aria-hidden="true" />
-                Clear
-              </button>
+  return (
+    <div className="mx-auto w-full max-w-5xl">
+      <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <h1 className="text-[2rem] sm:text-[2.4rem]">Translate</h1>
+          <p className="mt-1 text-ink-2">
+            Between Luganda, Swahili and English. I detect the language you type.
+          </p>
+        </div>
+        <ContextPicker value={domain} onChange={setDomain} id="translate-context" />
+      </div>
+
+      <section className="card overflow-hidden" aria-label="Translator">
+        {/* Language bar */}
+        <div className="grid grid-cols-[1fr_auto_1fr] items-center border-b border-line">
+          <div className="flex min-h-[56px] items-center gap-2 px-4 sm:px-5">
+            <span className="text-sm text-ink-2">From</span>
+            {detected ? (
+              <LanguageTag language={detected} />
+            ) : (
+              <span className="whitespace-nowrap text-sm font-semibold text-ink">
+                Detect<span className="hidden sm:inline"> language</span>
+              </span>
             )}
           </div>
+          <button
+            type="button"
+            onClick={handleSwapLanguages}
+            disabled={!canSwap && targetLanguage === 'Auto'}
+            title="Swap: translate the result back"
+            aria-label="Swap languages"
+            className="btn btn-ghost !min-h-[40px] !w-10 !rounded-full !px-0"
+          >
+            <ArrowRightLeft className="h-4 w-4" aria-hidden="true" />
+          </button>
+          <div className="flex min-h-[56px] items-center justify-end gap-2 px-4 sm:justify-start sm:px-5">
+            <label htmlFor="target-language" className="text-sm text-ink-2">
+              Into
+            </label>
+            <select
+              id="target-language"
+              value={targetLanguage}
+              onChange={(e) => setTargetLanguage(e.target.value as TargetLanguageOption)}
+              className="min-h-[40px] rounded-lg bg-transparent py-1 pl-2 text-sm font-semibold text-ink hover:bg-sunken focus:outline-none"
+            >
+              {TARGET_OPTIONS.map((opt) => (
+                <option key={opt} value={opt}>
+                  {opt === 'Auto' ? 'Best match' : opt}
+                </option>
+              ))}
+            </select>
+          </div>
+        </div>
 
-          {/* Textarea */}
-          <div>
+        {/* Two panes: what you wrote, and the translation. Each keeps its own language. */}
+        <div className="grid grid-cols-1 md:grid-cols-2">
+          <div className="relative flex min-h-[240px] flex-col border-b border-line md:border-b-0 md:border-r">
             <label htmlFor="source-text" className="sr-only">
               Text to translate
             </label>
             <textarea
               id="source-text"
-              rows={4}
               maxLength={2000}
               value={inputText}
               onChange={(e) => setInputText(e.target.value)}
@@ -266,347 +291,242 @@ export function TranslatorView({
                   void handleTranslate();
                 }
               }}
-              placeholder="Type or paste Luganda, Swahili, or English text…"
-              className="h-full min-h-[124px] w-full resize-y rounded-xl border border-stone-300 bg-[#FAF9F5] px-4 py-3.5 text-base leading-relaxed text-stone-900 placeholder:text-stone-400 focus:border-emerald-700 focus:bg-white focus:outline-none dark:border-emerald-900/80 dark:bg-[#0D1310] dark:text-stone-100 dark:placeholder:text-stone-500 dark:focus:border-amber-400 dark:focus:bg-[#101814]"
+              placeholder="Type or paste a word, a sentence or a message"
+              className="min-h-[180px] flex-1 resize-none bg-transparent px-4 pb-2 pt-4 text-xl leading-relaxed text-ink focus:outline-none sm:px-5"
             />
-          </div>
-
-          <div className="mt-2.5 flex items-center justify-end text-xs text-stone-500 dark:text-stone-400">
-            <span className="font-mono tabular-nums">{inputText.length}/2000</span>
-          </div>
-
-          {/* Quick Starters */}
-          <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 border-t border-stone-100 pt-3 text-xs dark:border-emerald-950/70">
-            <span className="font-medium text-stone-500 dark:text-stone-400">Try example:</span>
-            {QUICK_STARTERS.map((starter) => (
-              <button
-                key={starter.label}
-                type="button"
-                onClick={() => {
-                  setInputText(starter.text);
-                  setDomain(starter.domain);
-                  setTargetLanguage('Auto');
-                  setError(null);
-                }}
-                className="min-h-[36px] py-1 font-medium text-emerald-800 underline decoration-emerald-700/40 underline-offset-4 hover:text-emerald-950 dark:text-amber-300 dark:decoration-amber-400/40 dark:hover:text-amber-200 whitespace-nowrap"
-              >
-                {starter.label}
-              </button>
-            ))}
-          </div>
-
-          {/* Controls: Target, Swap, Domain */}
-          <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-12 sm:items-end">
-            <div className="sm:col-span-5">
-              <label
-                htmlFor="target-language"
-                className="mb-1.5 block text-xs font-semibold text-stone-700 dark:text-stone-300"
-              >
-                Target language
-              </label>
-              <select
-                id="target-language"
-                value={targetLanguage}
-                onChange={(e) => setTargetLanguage(e.target.value as TargetLanguageOption)}
-                className="min-h-[44px] w-full rounded-xl border border-stone-300 bg-[#FAF9F5] px-3.5 py-2.5 text-sm font-medium text-stone-900 focus:border-emerald-700 focus:outline-none dark:border-emerald-900/80 dark:bg-[#0D1310] dark:text-stone-100 dark:focus:border-amber-400"
-              >
-                {TARGET_OPTIONS.map((opt) => (
-                  <option key={opt} value={opt}>
-                    {opt === 'Auto' ? 'Auto (En→Lg · Lg/Sw→En)' : opt}
-                  </option>
-                ))}
-              </select>
-            </div>
-
-            <div className="flex justify-center sm:col-span-2">
-              <button
-                type="button"
-                onClick={handleSwapLanguages}
-                title="Swap languages"
-                aria-label="Swap languages"
-                className="inline-flex min-h-[44px] w-full sm:w-[44px] items-center justify-center gap-2 rounded-xl border border-stone-300 bg-stone-50 px-3 text-sm font-medium text-stone-700 hover:bg-amber-50 hover:border-amber-400 hover:text-amber-900 active:scale-[0.98] dark:border-emerald-900/80 dark:bg-[#19241E] dark:text-stone-200 dark:hover:border-amber-500/60 dark:hover:bg-amber-950/30 dark:hover:text-amber-200 transition-colors"
-              >
-                <ArrowRightLeft className="h-4 w-4" aria-hidden="true" />
-                <span className="sm:sr-only">Swap languages</span>
-              </button>
-            </div>
-
-            <div className="sm:col-span-5">
-              <label
-                htmlFor="domain-context"
-                className="mb-1.5 block text-xs font-semibold text-stone-700 dark:text-stone-300"
-              >
-                Context / Domain
-              </label>
-              <select
-                id="domain-context"
-                value={domain}
-                onChange={(e) => setDomain(e.target.value as DomainOption)}
-                className="min-h-[44px] w-full rounded-xl border border-stone-300 bg-[#FAF9F5] px-3.5 py-2.5 text-sm font-medium text-stone-900 focus:border-emerald-700 focus:outline-none dark:border-emerald-900/80 dark:bg-[#0D1310] dark:text-stone-100 dark:focus:border-amber-400"
-              >
-                {DOMAIN_OPTIONS.map((opt) => (
-                  <option key={opt} value={opt}>
-                    {opt}
-                  </option>
-                ))}
-              </select>
-            </div>
-          </div>
-
-          {/* Primary Translate CTA */}
-          <div className="mt-5">
-            <button
-              type="button"
-              disabled={loading}
-              onClick={() => void handleTranslate()}
-              className="inline-flex min-h-[48px] w-full items-center justify-center gap-2.5 rounded-xl bg-emerald-800 px-6 py-3 text-base font-semibold text-white shadow-sm hover:bg-emerald-900 active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-65 dark:bg-emerald-600 dark:text-stone-950 dark:hover:bg-emerald-500 transition-all"
-            >
-              {loading ? (
-                <>
-                  <Loader2 className="h-5 w-5 animate-spin" aria-hidden="true" />
-                  <span>{loadingLabel}</span>
-                </>
-              ) : (
-                <span>Translate text</span>
-              )}
-            </button>
-          </div>
-        </div>
-
-        {/* Friendly Error State */}
-        {error && (
-          <div
-            role="alert"
-            className="rounded-2xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-900 dark:border-rose-900/60 dark:bg-rose-950/40 dark:text-rose-100"
-          >
-            <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-              <p className="leading-relaxed">{error}</p>
-              {inputText.trim().length > 0 && (
+            <div className="flex items-center justify-between gap-3 px-4 pb-3 sm:px-5">
+              <span className="font-mono text-xs text-ink-3">{inputText.length} / 2000</span>
+              {inputText.length > 0 && (
                 <button
                   type="button"
-                  onClick={() => void handleTranslate()}
-                  className="inline-flex min-h-[44px] shrink-0 items-center justify-center gap-1.5 rounded-xl border border-rose-300 bg-white px-4 py-2 text-xs font-semibold text-rose-900 hover:bg-rose-100 dark:border-rose-800 dark:bg-rose-950 dark:text-rose-100 dark:hover:bg-rose-900/70 whitespace-nowrap"
+                  onClick={() => {
+                    setInputText('');
+                    setError(null);
+                  }}
+                  className="btn btn-ghost !min-h-[36px] !px-2.5 !text-xs"
                 >
-                  <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
-                  Retry
+                  <X className="h-3.5 w-3.5" aria-hidden="true" />
+                  Clear
                 </button>
               )}
             </div>
           </div>
-        )}
 
-        {/* Result Card */}
-        {result && (
           <div
+            className={`flex min-h-[240px] flex-col bg-sunken/50 ${
+              result ? `border-l-[3px] md:border-l-[3px] ${languageRuleClass(result.target_language)}` : ''
+            }`}
             aria-live="polite"
-            className="rounded-2xl border border-stone-200/90 bg-white p-4 shadow-sm dark:border-emerald-950/90 dark:bg-[#141D18] sm:p-6"
           >
-            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-stone-100 pb-3 dark:border-emerald-950/70">
-              <div className="flex flex-wrap items-center gap-2 text-xs font-medium text-stone-600 dark:text-stone-300">
-                <span>Detected: {result.detected_language}</span>
-                <span aria-hidden="true">·</span>
-                <span>To: {result.target_language}</span>
-                <span aria-hidden="true">·</span>
-                <span>{lastDomain}</span>
+            {loading ? (
+              <div className="flex flex-1 items-center gap-3 px-5 py-4 text-ink-2">
+                <Loader2 className="h-5 w-5 animate-spin" aria-hidden="true" />
+                <span>{loadingLabel}</span>
               </div>
-              <ConfidenceBadge level={result.confidence} />
-            </div>
-
-            <div className="grid grid-cols-1 gap-3 py-4 md:grid-cols-2">
-              <TranscriptBlock
-                label="Original"
-                language={result.detected_language}
-                text={lastInput}
-                tone="heard"
-                placeholder=""
-              />
-              <TranscriptBlock
-                label="Translation"
-                language={result.target_language}
-                text={result.translation}
-                tone="translated"
-                placeholder=""
-              />
-            </div>
-
-            {/* Cultural / ambiguity notes */}
-            <div className="rounded-xl bg-[#FAF9F5] px-4 py-3 text-sm text-stone-700 dark:bg-[#0D1310] dark:text-stone-300">
-              <span className="font-semibold text-amber-800 dark:text-amber-300">
-                Notes &amp; alternatives:{' '}
-              </span>
-              <span>
-                {result.notes && result.notes.trim().length > 0
-                  ? result.notes
-                  : 'No ambiguity or extra cultural notes for this phrase.'}
-              </span>
-            </div>
-
-            {result.model_used && (
-              <p className="mt-2.5 font-mono text-xs text-stone-500 dark:text-stone-400">
-                Model: {result.model_used}
-              </p>
-            )}
-
-            {/* Action buttons: Copy, Report */}
-            <div className="mt-4 flex flex-wrap items-center gap-3">
-              <button
-                type="button"
-                onClick={() => void handleCopy(result.translation, 'current')}
-                className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl border border-stone-300 bg-white px-4 py-2 text-sm font-semibold text-stone-800 hover:bg-stone-50 active:scale-[0.98] dark:border-emerald-900/80 dark:bg-[#19241E] dark:text-stone-100 dark:hover:bg-emerald-950/60 whitespace-nowrap"
-              >
-                {copiedId === 'current' ? (
-                  <>
-                    <Check className="h-4 w-4 text-emerald-700 dark:text-emerald-400" aria-hidden="true" />
-                    <span>Copied</span>
-                  </>
-                ) : (
-                  <>
-                    <Copy className="h-4 w-4" aria-hidden="true" />
-                    <span>Copy translation</span>
-                  </>
-                )}
-              </button>
-
-              <button
-                type="button"
-                onClick={() => {
-                  setReportOpen((prev) => !prev);
-                  setReportSavedMessage(false);
-                }}
-                className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl border border-amber-300 bg-amber-50/70 px-4 py-2 text-sm font-semibold text-amber-900 hover:bg-amber-100 active:scale-[0.98] dark:border-amber-700/60 dark:bg-amber-950/30 dark:text-amber-200 dark:hover:bg-amber-950/50 whitespace-nowrap"
-              >
-                <Flag className="h-4 w-4" aria-hidden="true" />
-                <span>Report bad translation</span>
-              </button>
-            </div>
-
-            {/* Report Confirmation */}
-            {reportSavedMessage && (
-              <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-stone-100 pt-3 text-sm text-emerald-800 dark:border-emerald-950/70 dark:text-emerald-300">
-                <span>Thank you. Your correction has been saved.</span>
-                <button
-                  type="button"
-                  onClick={onNavigateToReports}
-                  className="min-h-[36px] font-semibold underline underline-offset-4 hover:text-emerald-950 dark:hover:text-emerald-200"
+            ) : result ? (
+              <div className="mr-rise flex flex-1 flex-col px-4 pb-3 pt-4 sm:px-5">
+                <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+                  <LanguageTag language={result.target_language} />
+                  <ConfidenceBadge level={result.confidence} />
+                </div>
+                <p
+                  className={
+                    result.translation.length > 140
+                      ? 'text-lg leading-relaxed text-ink'
+                      : 'font-display text-[1.6rem] leading-snug text-ink'
+                  }
                 >
-                  View saved reports
-                </button>
-              </div>
-            )}
-
-            {/* Inline Report Form */}
-            {reportOpen && (
-              <form
-                onSubmit={handleSaveReport}
-                className="mt-4 space-y-3 border-t border-stone-200 pt-4 dark:border-emerald-950/80"
-              >
-                <label
-                  htmlFor="better-translation-input"
-                  className="block text-sm font-semibold text-stone-800 dark:text-stone-200"
-                >
-                  Type a better {result.target_language} translation
-                </label>
-                <textarea
-                  id="better-translation-input"
-                  rows={2}
-                  required
-                  value={suggestedFix}
-                  onChange={(e) => setSuggestedFix(e.target.value)}
-                  placeholder="How would a native speaker say this naturally?"
-                  className="w-full rounded-xl border border-stone-300 bg-[#FAF9F5] px-3.5 py-2.5 text-sm text-stone-900 placeholder:text-stone-400 focus:border-amber-600 focus:outline-none dark:border-emerald-900/80 dark:bg-[#0D1310] dark:text-stone-100 dark:placeholder:text-stone-500"
-                />
-                <div className="flex flex-wrap items-center gap-3">
+                  {result.translation}
+                </p>
+                <div className="mt-auto flex flex-wrap items-center gap-1 pt-4">
                   <button
-                    type="submit"
-                    className="inline-flex min-h-[44px] items-center justify-center rounded-xl bg-amber-600 px-5 py-2 text-sm font-semibold text-white hover:bg-amber-700 dark:bg-amber-500 dark:text-stone-950 dark:hover:bg-amber-400"
+                    type="button"
+                    onClick={() => void handleCopy(result.translation, 'current')}
+                    className="btn btn-ghost !min-h-[38px] !px-2.5 !text-[0.8125rem]"
                   >
-                    Save report
+                    {copiedId === 'current' ? (
+                      <Check className="h-4 w-4" aria-hidden="true" />
+                    ) : (
+                      <Copy className="h-4 w-4" aria-hidden="true" />
+                    )}
+                    {copiedId === 'current' ? 'Copied' : 'Copy'}
                   </button>
                   <button
                     type="button"
-                    onClick={() => setReportOpen(false)}
-                    className="inline-flex min-h-[44px] items-center justify-center rounded-xl px-4 py-2 text-sm font-medium text-stone-600 hover:bg-stone-100 dark:text-stone-300 dark:hover:bg-emerald-950/60"
+                    onClick={() => {
+                      setReportOpen((prev) => !prev);
+                      setReportSavedMessage(false);
+                    }}
+                    aria-expanded={reportOpen}
+                    className="btn btn-ghost !min-h-[38px] !px-2.5 !text-[0.8125rem]"
                   >
-                    Cancel
+                    <Flag className="h-4 w-4" aria-hidden="true" />
+                    Suggest a better translation
                   </button>
                 </div>
-              </form>
+              </div>
+            ) : (
+              <p className="flex-1 px-4 pt-4 text-xl text-ink-3 sm:px-5">Translation</p>
             )}
           </div>
-        )}
+        </div>
       </section>
 
-      {/* Last 10 History Column */}
-      <aside className="lg:col-span-5" aria-label="Recent translations">
-        <div className="rounded-2xl border border-stone-200/90 bg-white p-4 shadow-sm dark:border-emerald-950/90 dark:bg-[#141D18] sm:p-6">
-          <div className="mb-3 flex items-center justify-between gap-3 border-b border-stone-100 pb-3 dark:border-emerald-950/70">
-            <div className="flex items-center gap-2">
-              <Clock className="h-4 w-4 text-amber-700 dark:text-amber-400" aria-hidden="true" />
-              <h2 className="text-base font-semibold text-stone-900 dark:text-stone-100">
-                Recent translations ({history.length}/10)
-              </h2>
-            </div>
+      {/* Action row */}
+      <div className="mt-4 flex flex-col-reverse gap-4 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">
+          <span className="text-ink-3">Try</span>
+          {QUICK_STARTERS.map((starter) => (
+            <button
+              key={starter.label}
+              type="button"
+              onClick={() => {
+                setInputText(starter.text);
+                setDomain(starter.domain);
+                setTargetLanguage('Auto');
+                setError(null);
+              }}
+              className="min-h-[36px] text-ink-2 underline decoration-line-strong underline-offset-4 hover:text-ink hover:decoration-ink"
+            >
+              {starter.label}
+            </button>
+          ))}
+        </div>
+        <div className="flex items-center gap-3">
+          <span className="hidden text-xs text-ink-3 lg:inline">Ctrl + Enter</span>
+          <button
+            type="button"
+            disabled={loading || !inputText.trim()}
+            onClick={() => void handleTranslate()}
+            className="btn btn-primary w-full !min-h-[48px] !px-7 !text-base sm:w-auto"
+          >
+            {loading ? <Loader2 className="h-5 w-5 animate-spin" aria-hidden="true" /> : null}
+            {loading ? loadingLabel : 'Translate'}
+          </button>
+        </div>
+      </div>
 
-            {history.length > 0 && (
-              <button
-                type="button"
-                onClick={onClearHistory}
-                className="inline-flex min-h-[44px] items-center gap-1.5 rounded-lg px-2.5 text-xs font-medium text-stone-600 hover:bg-stone-100 hover:text-rose-700 dark:text-stone-400 dark:hover:bg-emerald-950/60 dark:hover:text-rose-300 transition-colors"
-              >
-                <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
-                Clear
-              </button>
-            )}
-          </div>
-
-          {history.length === 0 ? (
-            <p className="py-6 text-sm leading-relaxed text-stone-500 dark:text-stone-400">
-              Your last 10 translations will appear here in your browser for quick reuse offline or at the market.
-            </p>
-          ) : (
-            <ul className="divide-y divide-stone-100 dark:divide-emerald-950/70">
-              {history.map((item) => (
-                <li key={item.id} className="py-3 first:pt-1 last:pb-1">
-                  <div className="flex items-start justify-between gap-2">
-                    <button
-                      type="button"
-                      onClick={() => handleRestoreHistory(item)}
-                      className="min-h-[44px] flex-1 text-left group"
-                    >
-                      <div className="flex flex-wrap items-center gap-1.5 text-xs text-stone-500 dark:text-stone-400">
-                        <span>{item.detected_language} → {item.target_language}</span>
-                        <span aria-hidden="true">·</span>
-                        <span>{item.domain}</span>
-                        <span aria-hidden="true">·</span>
-                        <span className="capitalize">{item.confidence}</span>
-                      </div>
-                      <p className="mt-1 line-clamp-1 text-xs text-stone-600 dark:text-stone-400">
-                        {item.input}
-                      </p>
-                      <p className="mt-0.5 text-sm font-semibold text-stone-900 group-hover:text-emerald-800 dark:text-stone-100 dark:group-hover:text-amber-300">
-                        {item.translation}
-                      </p>
-                    </button>
-
-                    <button
-                      type="button"
-                      onClick={() => void handleCopy(item.translation, item.id)}
-                      aria-label={`Copy translation: ${item.translation}`}
-                      className="inline-flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center rounded-xl text-stone-500 hover:bg-stone-100 hover:text-stone-900 dark:text-stone-400 dark:hover:bg-emerald-950/60 dark:hover:text-stone-100"
-                    >
-                      {copiedId === item.id ? (
-                        <Check className="h-4 w-4 text-emerald-700 dark:text-emerald-400" aria-hidden="true" />
-                      ) : (
-                        <Copy className="h-4 w-4" aria-hidden="true" />
-                      )}
-                    </button>
-                  </div>
-                </li>
-              ))}
-            </ul>
+      {error && (
+        <div
+          role="alert"
+          className="mt-4 flex flex-col gap-3 rounded-xl border border-rose-200 bg-rose-50 p-4 text-sm text-rose-900 dark:border-rose-900/60 dark:bg-rose-950/40 dark:text-rose-100 sm:flex-row sm:items-center sm:justify-between"
+        >
+          <p className="leading-relaxed">{error}</p>
+          {inputText.trim().length > 0 && (
+            <button type="button" onClick={() => void handleTranslate()} className="btn btn-quiet !min-h-[40px] shrink-0">
+              <RotateCcw className="h-4 w-4" aria-hidden="true" />
+              Try again
+            </button>
           )}
         </div>
-      </aside>
+      )}
+
+      {result && (
+        <div className="mt-6 grid gap-6 md:grid-cols-[1fr_auto]">
+          <div>
+            <p className="eyebrow">Notes</p>
+            <p className="mt-1.5 max-w-2xl leading-relaxed text-ink-2">
+              {result.notes && result.notes.trim().length > 0
+                ? result.notes
+                : 'Nothing ambiguous here, and no special respect forms to watch for.'}
+            </p>
+          </div>
+          {result.model_used && (
+            <p className="font-mono text-[11px] text-ink-3 md:pt-6">{result.model_used}</p>
+          )}
+        </div>
+      )}
+
+      {reportSavedMessage && (
+        <p className="mt-4 text-sm text-ink-2">
+          Thank you, your correction is saved.{' '}
+          <button type="button" onClick={onNavigateToReports} className="font-semibold text-ink underline underline-offset-4">
+            See saved reports
+          </button>
+        </p>
+      )}
+
+      {result && reportOpen && (
+        <form onSubmit={handleSaveReport} className="card mr-rise mt-4 space-y-3 p-4 sm:p-5">
+          <label htmlFor="better-translation-input" className="block font-semibold">
+            How would a native speaker say it in {result.target_language}?
+          </label>
+          <textarea
+            id="better-translation-input"
+            rows={2}
+            required
+            value={suggestedFix}
+            onChange={(e) => setSuggestedFix(e.target.value)}
+            placeholder="Write the natural way to say it"
+            className="field resize-y"
+          />
+          <div className="flex flex-wrap items-center gap-2">
+            <button type="submit" className="btn btn-primary !min-h-[40px]">
+              Save correction
+            </button>
+            <button type="button" onClick={() => setReportOpen(false)} className="btn btn-ghost !min-h-[40px]">
+              Cancel
+            </button>
+          </div>
+        </form>
+      )}
+
+      {/* Recent translations */}
+      <section className="mt-12" aria-label="Recent translations">
+        <div className="flex items-center justify-between gap-3 border-b border-line pb-3">
+          <h2 className="text-xl">Recent</h2>
+          {history.length > 0 && (
+            <button type="button" onClick={onClearHistory} className="btn btn-ghost !min-h-[36px] !px-2.5 !text-xs">
+              <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+              Clear all
+            </button>
+          )}
+        </div>
+
+        {history.length === 0 ? (
+          <p className="py-6 text-ink-3">
+            Your last 10 translations stay here in this browser, so you can find them again at the
+            market or the clinic.
+          </p>
+        ) : (
+          <ul className="divide-y divide-line">
+            {history.map((item) => (
+              <li key={item.id} className="flex items-start gap-2 py-1">
+                <button
+                  type="button"
+                  onClick={() => handleRestoreHistory(item)}
+                  className="group grid min-h-[56px] flex-1 grid-cols-1 gap-x-6 gap-y-1 rounded-lg px-1 py-3 text-left hover:bg-sunken sm:grid-cols-2 sm:px-3"
+                >
+                  <span className="text-ink-2">
+                    <span className="mr-2 align-middle">
+                      <LanguageTag language={item.detected_language} />
+                    </span>
+                    <span className="line-clamp-2">{item.input}</span>
+                  </span>
+                  <span className="font-medium text-ink">
+                    <span className="mr-2 align-middle">
+                      <LanguageTag language={item.target_language} />
+                    </span>
+                    <span className="line-clamp-2">{item.translation}</span>
+                  </span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => void handleCopy(item.translation, item.id)}
+                  aria-label={`Copy translation: ${item.translation}`}
+                  className="btn btn-ghost mt-2 !min-h-[40px] !w-10 shrink-0 !px-0"
+                >
+                  {copiedId === item.id ? (
+                    <Check className="h-4 w-4" aria-hidden="true" />
+                  ) : (
+                    <Copy className="h-4 w-4" aria-hidden="true" />
+                  )}
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
     </div>
   );
 }

@@ -452,7 +452,7 @@ export function TestModeView({
   function ratingButtonClass(current: TestRatingValue | undefined, option: TestRatingValue) {
     const active = current === option;
     if (!active) {
-      return 'border-stone-300 bg-white text-stone-700 hover:bg-stone-50 dark:border-emerald-900/80 dark:bg-[#0D1310] dark:text-stone-300 dark:hover:bg-emerald-950/50';
+      return 'border-stone-300 bg-surface text-stone-700 hover:bg-stone-50 dark:border-emerald-900/80 dark:bg-sunken dark:text-stone-300 dark:hover:bg-emerald-950/50';
     }
     if (option === 'correct') {
       return 'border-emerald-700 bg-emerald-800 text-white dark:border-emerald-500 dark:bg-emerald-600 dark:text-stone-950';
@@ -469,7 +469,7 @@ export function TestModeView({
   ) {
     const active = current === option;
     if (!active) {
-      return 'border-stone-300 bg-white text-stone-700 hover:bg-stone-50 dark:border-emerald-900/80 dark:bg-[#0D1310] dark:text-stone-300 dark:hover:bg-emerald-950/50';
+      return 'border-stone-300 bg-surface text-stone-700 hover:bg-stone-50 dark:border-emerald-900/80 dark:bg-sunken dark:text-stone-300 dark:hover:bg-emerald-950/50';
     }
     if (option === 'yes') {
       return 'border-emerald-700 bg-emerald-800 text-white dark:border-emerald-500 dark:bg-emerald-600 dark:text-stone-950';
@@ -485,18 +485,17 @@ export function TestModeView({
   const anyRequestActive = activeTaskKey !== null;
 
   return (
-    <div className="space-y-6">
+    <div className="mx-auto w-full max-w-5xl space-y-6">
       {/* Overview, Tabs, Model Selector & Filters */}
-      <section className="rounded-2xl border border-stone-200/90 bg-white p-4 shadow-sm dark:border-emerald-950/90 dark:bg-[#141D18] sm:p-6">
+      <section className="pb-2">
         <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
           <div>
-            <h2 className="text-xl font-bold text-stone-900 dark:text-stone-50">
-              Native Speaker Test Mode
-            </h2>
-            <p className="mt-1 text-sm leading-relaxed text-stone-600 dark:text-stone-300">
+            <p className="eyebrow">Review</p>
+            <h1 className="mt-1 text-[2rem] sm:text-[2.4rem]">Test mode</h1>
+            <p className="mt-1 max-w-xl text-ink-2">
               {testTab === 'chat'
-                ? 'Open any sample conversation or press Test reply to evaluate Mukwano-Rafiki one message at a time.'
-                : 'Open any phrase or press Translate to test one request at a time.'}
+                ? 'For native speakers. Run a sample message, read the reply, then rate it. Your ratings build the Results page.'
+                : 'For native speakers. Translate a sample phrase, then rate it Correct, Unnatural or Wrong.'}
             </p>
             <div className="mt-2 flex flex-wrap items-center gap-2 text-xs font-medium text-stone-500 dark:text-stone-400 tabular-nums">
               <span>Model: {activeModelMeta.label}</span>
@@ -525,16 +524,16 @@ export function TestModeView({
             <button
               type="button"
               onClick={onNavigateToResults}
-              className="inline-flex min-h-[44px] items-center justify-center rounded-xl border border-amber-400/80 bg-amber-50 px-4 py-2 text-sm font-semibold text-amber-900 hover:bg-amber-100 dark:border-amber-700/70 dark:bg-amber-950/30 dark:text-amber-200 dark:hover:bg-amber-950/50 whitespace-nowrap"
+              className="btn btn-quiet shrink-0"
             >
-              View accuracy scores
+              See results
             </button>
 
             {testTab === 'chat' && (chatRatedCount > 0 || chatTestedCount > 0) && !anyRequestActive && (
               <button
                 type="button"
                 onClick={handleResetCurrentChatEvaluations}
-                className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl border border-stone-300 px-3.5 py-2 text-xs font-semibold text-stone-700 hover:bg-stone-100 dark:border-emerald-900/80 dark:text-stone-300 dark:hover:bg-emerald-950/60 whitespace-nowrap"
+                className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-[10px] border border-stone-300 px-3.5 py-2 text-xs font-semibold text-stone-700 hover:bg-stone-100 dark:border-emerald-900/80 dark:text-stone-300 dark:hover:bg-emerald-950/60 whitespace-nowrap"
               >
                 <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
                 <span>Reset chatbot ratings</span>
@@ -545,7 +544,7 @@ export function TestModeView({
               <button
                 type="button"
                 onClick={handleResetCurrentTextEvaluations}
-                className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl border border-stone-300 px-3.5 py-2 text-xs font-semibold text-stone-700 hover:bg-stone-100 dark:border-emerald-900/80 dark:text-stone-300 dark:hover:bg-emerald-950/60 whitespace-nowrap"
+                className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-[10px] border border-stone-300 px-3.5 py-2 text-xs font-semibold text-stone-700 hover:bg-stone-100 dark:border-emerald-900/80 dark:text-stone-300 dark:hover:bg-emerald-950/60 whitespace-nowrap"
               >
                 <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
                 <span>Reset {activeModelMeta.label} ratings</span>
@@ -559,7 +558,7 @@ export function TestModeView({
           <div
             role="tablist"
             aria-label="Test mode type"
-            className="inline-flex flex-wrap rounded-xl bg-stone-100 p-1 dark:bg-[#0D1310]"
+            className="inline-flex flex-wrap rounded-[10px] bg-stone-100 p-1 dark:bg-sunken"
           >
             <button
               type="button"
@@ -568,7 +567,7 @@ export function TestModeView({
               onClick={() => setTestTab('chat')}
               className={`inline-flex min-h-[40px] items-center gap-1.5 rounded-lg px-4 py-1.5 text-sm font-semibold transition-colors whitespace-nowrap ${
                 testTab === 'chat'
-                  ? 'bg-white text-emerald-950 shadow-sm dark:bg-[#19241E] dark:text-amber-300'
+                  ? 'bg-surface text-emerald-950 dark:bg-surface dark:text-amber-300'
                   : 'text-stone-600 hover:text-stone-900 dark:text-stone-400 dark:hover:text-stone-200'
               }`}
             >
@@ -582,7 +581,7 @@ export function TestModeView({
               onClick={() => setTestTab('text')}
               className={`min-h-[40px] rounded-lg px-4 py-1.5 text-sm font-semibold transition-colors whitespace-nowrap ${
                 testTab === 'text'
-                  ? 'bg-white text-emerald-950 shadow-sm dark:bg-[#19241E] dark:text-amber-300'
+                  ? 'bg-surface text-emerald-950 dark:bg-surface dark:text-amber-300'
                   : 'text-stone-600 hover:text-stone-900 dark:text-stone-400 dark:hover:text-stone-200'
               }`}
             >
@@ -606,7 +605,7 @@ export function TestModeView({
                 disabled={anyRequestActive}
                 value={selectedModel}
                 onChange={(e) => setSelectedModel(e.target.value as ModelChoice)}
-                className="min-h-[44px] w-full rounded-xl border border-stone-300 bg-[#FAF9F5] px-3.5 py-2 text-sm font-semibold text-emerald-950 focus:border-emerald-700 focus:outline-none disabled:opacity-60 dark:border-emerald-900/80 dark:bg-[#0D1310] dark:text-amber-300"
+                className="min-h-[44px] w-full rounded-[10px] border border-stone-300 bg-sunken px-3.5 py-2 text-sm font-semibold text-emerald-950 focus:border-emerald-700 focus:outline-none disabled:opacity-60 dark:border-emerald-900/80 dark:bg-sunken dark:text-amber-300"
               >
                 {modelOptions.map((opt) => (
                   <option key={opt.value} value={opt.value}>
@@ -627,7 +626,7 @@ export function TestModeView({
                 id="test-chat-type-filter"
                 value={selectedChatType}
                 onChange={(e) => setSelectedChatType(e.target.value as 'All' | ChatCaseType)}
-                className="min-h-[44px] w-full rounded-xl border border-stone-300 bg-[#FAF9F5] px-3.5 py-2 text-sm font-medium text-stone-900 focus:border-emerald-700 focus:outline-none dark:border-emerald-900/80 dark:bg-[#0D1310] dark:text-stone-100"
+                className="min-h-[44px] w-full rounded-[10px] border border-stone-300 bg-sunken px-3.5 py-2 text-sm font-medium text-stone-900 focus:border-emerald-700 focus:outline-none dark:border-emerald-900/80 dark:bg-sunken dark:text-stone-100"
               >
                 {CHAT_CASE_TYPES.map((ct) => (
                   <option key={ct} value={ct}>
@@ -651,7 +650,7 @@ export function TestModeView({
                 disabled={anyRequestActive}
                 value={selectedModel}
                 onChange={(e) => setSelectedModel(e.target.value as ModelChoice)}
-                className="min-h-[44px] w-full rounded-xl border border-stone-300 bg-[#FAF9F5] px-3.5 py-2 text-sm font-semibold text-emerald-950 focus:border-emerald-700 focus:outline-none disabled:opacity-60 dark:border-emerald-900/80 dark:bg-[#0D1310] dark:text-amber-300"
+                className="min-h-[44px] w-full rounded-[10px] border border-stone-300 bg-sunken px-3.5 py-2 text-sm font-semibold text-emerald-950 focus:border-emerald-700 focus:outline-none disabled:opacity-60 dark:border-emerald-900/80 dark:bg-sunken dark:text-amber-300"
               >
                 {modelOptions.map((opt) => (
                   <option key={opt.value} value={opt.value}>
@@ -672,7 +671,7 @@ export function TestModeView({
                 id="test-category-filter"
                 value={selectedCategory}
                 onChange={(e) => setSelectedCategory(e.target.value as 'All' | TestCategory)}
-                className="min-h-[44px] w-full rounded-xl border border-stone-300 bg-[#FAF9F5] px-3.5 py-2 text-sm font-medium text-stone-900 focus:border-emerald-700 focus:outline-none dark:border-emerald-900/80 dark:bg-[#0D1310] dark:text-stone-100"
+                className="min-h-[44px] w-full rounded-[10px] border border-stone-300 bg-sunken px-3.5 py-2 text-sm font-medium text-stone-900 focus:border-emerald-700 focus:outline-none dark:border-emerald-900/80 dark:bg-sunken dark:text-stone-100"
               >
                 {CATEGORIES.map((cat) => (
                   <option key={cat} value={cat}>
@@ -693,7 +692,7 @@ export function TestModeView({
                 id="test-language-filter"
                 value={selectedLanguage}
                 onChange={(e) => setSelectedLanguage(e.target.value as 'All' | LanguageName)}
-                className="min-h-[44px] w-full rounded-xl border border-stone-300 bg-[#FAF9F5] px-3.5 py-2 text-sm font-medium text-stone-900 focus:border-emerald-700 focus:outline-none dark:border-emerald-900/80 dark:bg-[#0D1310] dark:text-stone-100"
+                className="min-h-[44px] w-full rounded-[10px] border border-stone-300 bg-sunken px-3.5 py-2 text-sm font-medium text-stone-900 focus:border-emerald-700 focus:outline-none dark:border-emerald-900/80 dark:bg-sunken dark:text-stone-100"
               >
                 {LANGUAGES.map((lang) => (
                   <option key={lang} value={lang}>
@@ -728,7 +727,7 @@ export function TestModeView({
             return (
               <article
                 key={testCase.id}
-                className="rounded-2xl border border-stone-200/90 bg-white shadow-sm dark:border-emerald-950/90 dark:bg-[#141D18]"
+                className="rounded-[14px] border border-stone-200/90 bg-surface dark:border-emerald-950/90 dark:bg-surface"
               >
                 <div className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between">
                   <button
@@ -774,7 +773,7 @@ export function TestModeView({
                       <button
                         type="button"
                         onClick={() => cancelQueuedTask(taskKey)}
-                        className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl border border-amber-300 bg-amber-50 px-3.5 py-2 text-xs font-semibold text-amber-900 hover:bg-amber-100 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-200 whitespace-nowrap"
+                        className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-[10px] border border-amber-300 bg-amber-50 px-3.5 py-2 text-xs font-semibold text-amber-900 hover:bg-amber-100 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-200 whitespace-nowrap"
                       >
                         <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
                         <span>Queued</span>
@@ -785,7 +784,7 @@ export function TestModeView({
                         type="button"
                         disabled={isLoading}
                         onClick={() => handlePressRunChatCase(testCase)}
-                        className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl border border-stone-300 bg-[#FAF9F5] px-4 py-2 text-xs font-semibold text-stone-800 hover:border-emerald-700 hover:bg-emerald-50 disabled:opacity-60 dark:border-emerald-900/80 dark:bg-[#0D1310] dark:text-stone-100 dark:hover:border-emerald-500 whitespace-nowrap"
+                        className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-[10px] border border-stone-300 bg-sunken px-4 py-2 text-xs font-semibold text-stone-800 hover:border-emerald-700 hover:bg-emerald-50 disabled:opacity-60 dark:border-emerald-900/80 dark:bg-sunken dark:text-stone-100 dark:hover:border-emerald-500 whitespace-nowrap"
                       >
                         {isLoading ? (
                           <>
@@ -815,7 +814,7 @@ export function TestModeView({
                       type="button"
                       onClick={() => handleToggleChatCase(testCase)}
                       aria-expanded={isOpen}
-                      className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center gap-1 rounded-xl border border-stone-200 px-3 text-xs font-medium text-stone-600 hover:bg-stone-50 dark:border-emerald-950/80 dark:text-stone-300 dark:hover:bg-[#19241E]"
+                      className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center gap-1 rounded-[10px] border border-stone-200 px-3 text-xs font-medium text-stone-600 hover:bg-stone-50 dark:border-emerald-950/80 dark:text-stone-300 dark:hover:bg-surface"
                     >
                       <span>{isOpen ? 'Close' : 'Open'}</span>
                       {isOpen ? (
@@ -834,7 +833,7 @@ export function TestModeView({
                     </p>
 
                     {testCase.priorTurns && testCase.priorTurns.length > 0 && (
-                      <div className="rounded-xl bg-[#FAF9F5] p-3 text-xs space-y-1.5 dark:bg-[#0D1310]">
+                      <div className="rounded-[10px] bg-sunken p-3 text-xs space-y-1.5 dark:bg-sunken">
                         <p className="font-semibold text-stone-700 dark:text-stone-300">
                           Prior conversation turns:
                         </p>
@@ -852,7 +851,7 @@ export function TestModeView({
                     {err && (
                       <div
                         role="alert"
-                        className="flex flex-col gap-2.5 rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-3 text-xs text-rose-900 dark:border-rose-900/60 dark:bg-rose-950/40 dark:text-rose-100 sm:flex-row sm:items-center sm:justify-between"
+                        className="flex flex-col gap-2.5 rounded-[10px] border border-rose-200 bg-rose-50 px-3.5 py-3 text-xs text-rose-900 dark:border-rose-900/60 dark:bg-rose-950/40 dark:text-rose-100 sm:flex-row sm:items-center sm:justify-between"
                       >
                         <div className="flex items-start gap-2">
                           <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-rose-700 dark:text-rose-300" aria-hidden="true" />
@@ -862,7 +861,7 @@ export function TestModeView({
                           type="button"
                           disabled={isLoading || isQueued}
                           onClick={() => requestChatTestReply(testCase, selectedModel)}
-                          className="inline-flex min-h-[36px] shrink-0 items-center justify-center gap-1.5 rounded-lg border border-rose-300 bg-white px-3 py-1.5 font-semibold text-rose-900 hover:bg-rose-100 disabled:opacity-50 dark:border-rose-800 dark:bg-rose-950 dark:text-rose-100 whitespace-nowrap"
+                          className="inline-flex min-h-[36px] shrink-0 items-center justify-center gap-1.5 rounded-lg border border-rose-300 bg-surface px-3 py-1.5 font-semibold text-rose-900 hover:bg-rose-100 disabled:opacity-50 dark:border-rose-800 dark:bg-rose-950 dark:text-rose-100 whitespace-nowrap"
                         >
                           <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
                           <span>Retry</span>
@@ -871,14 +870,14 @@ export function TestModeView({
                     )}
 
                     {isLoading && !chatEval?.reply && (
-                      <div className="flex items-center gap-2 rounded-xl bg-[#FAF9F5] px-3.5 py-3 text-xs font-medium text-stone-700 dark:bg-[#0D1310] dark:text-stone-300">
+                      <div className="flex items-center gap-2 rounded-[10px] bg-sunken px-3.5 py-3 text-xs font-medium text-stone-700 dark:bg-sunken dark:text-stone-300">
                         <Loader2 className="h-4 w-4 animate-spin text-emerald-700 dark:text-amber-300" aria-hidden="true" />
                         <span>{statusText}</span>
                       </div>
                     )}
 
                     {chatEval?.reply && (
-                      <div className="rounded-xl bg-[#FAF9F5] p-3.5 dark:bg-[#0D1310] space-y-2.5">
+                      <div className="rounded-[10px] bg-sunken p-3.5 dark:bg-sunken space-y-2.5">
                         <div className="flex flex-wrap items-center justify-between gap-2">
                           <span className="text-xs font-semibold text-amber-800 dark:text-amber-300">
                             {chatEval.detectedLanguage || testCase.languageHint}
@@ -937,7 +936,7 @@ export function TestModeView({
                                         [criterion.field]: opt.value,
                                       })
                                     }
-                                    className={`inline-flex min-h-[40px] items-center gap-1 rounded-xl border px-3 py-1.5 text-xs font-semibold transition-colors whitespace-nowrap ${criterionButtonClass(
+                                    className={`inline-flex min-h-[40px] items-center gap-1 rounded-[10px] border px-3 py-1.5 text-xs font-semibold transition-colors whitespace-nowrap ${criterionButtonClass(
                                       currentVal,
                                       opt.value,
                                     )}`}
@@ -971,7 +970,7 @@ export function TestModeView({
                             })
                           }
                           placeholder="Type how a kind native speaker would reply…"
-                          className="min-h-[44px] w-full rounded-xl border border-stone-300 bg-[#FAF9F5] px-3.5 py-2 text-sm text-stone-900 placeholder:text-stone-400 focus:border-amber-600 focus:outline-none dark:border-emerald-900/80 dark:bg-[#0D1310] dark:text-stone-100 dark:placeholder:text-stone-500"
+                          className="min-h-[44px] w-full rounded-[10px] border border-stone-300 bg-sunken px-3.5 py-2 text-sm text-stone-900 placeholder:text-stone-400 focus:border-amber-600 focus:outline-none dark:border-emerald-900/80 dark:bg-sunken dark:text-stone-100 dark:placeholder:text-stone-500"
                         />
                       </div>
                     </div>
@@ -999,7 +998,7 @@ export function TestModeView({
             return (
               <article
                 key={phrase.id}
-                className="rounded-2xl border border-stone-200/90 bg-white shadow-sm dark:border-emerald-950/90 dark:bg-[#141D18]"
+                className="rounded-[14px] border border-stone-200/90 bg-surface dark:border-emerald-950/90 dark:bg-surface"
               >
                 {/* Collapsed / Header Row */}
                 <div className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between">
@@ -1046,7 +1045,7 @@ export function TestModeView({
                       <button
                         type="button"
                         onClick={() => cancelQueuedTask(taskKey)}
-                        className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl border border-amber-300 bg-amber-50 px-3.5 py-2 text-xs font-semibold text-amber-900 hover:bg-amber-100 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-200 whitespace-nowrap"
+                        className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-[10px] border border-amber-300 bg-amber-50 px-3.5 py-2 text-xs font-semibold text-amber-900 hover:bg-amber-100 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-200 whitespace-nowrap"
                       >
                         <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
                         <span>Queued</span>
@@ -1057,7 +1056,7 @@ export function TestModeView({
                         type="button"
                         disabled={isLoading}
                         onClick={() => handlePressTranslatePhrase(phrase)}
-                        className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl border border-stone-300 bg-[#FAF9F5] px-4 py-2 text-xs font-semibold text-stone-800 hover:border-emerald-700 hover:bg-emerald-50 disabled:opacity-60 dark:border-emerald-900/80 dark:bg-[#0D1310] dark:text-stone-100 dark:hover:border-emerald-500 dark:hover:bg-emerald-950/40 whitespace-nowrap"
+                        className="inline-flex min-h-[44px] items-center justify-center gap-1.5 rounded-[10px] border border-stone-300 bg-sunken px-4 py-2 text-xs font-semibold text-stone-800 hover:border-emerald-700 hover:bg-emerald-50 disabled:opacity-60 dark:border-emerald-900/80 dark:bg-sunken dark:text-stone-100 dark:hover:border-emerald-500 dark:hover:bg-emerald-950/40 whitespace-nowrap"
                       >
                         {isLoading ? (
                           <>
@@ -1090,7 +1089,7 @@ export function TestModeView({
                       type="button"
                       onClick={() => handleTogglePhrase(phrase)}
                       aria-expanded={isOpen}
-                      className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center gap-1 rounded-xl border border-stone-200 px-3 text-xs font-medium text-stone-600 hover:bg-stone-50 dark:border-emerald-950/80 dark:text-stone-300 dark:hover:bg-[#19241E]"
+                      className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center gap-1 rounded-[10px] border border-stone-200 px-3 text-xs font-medium text-stone-600 hover:bg-stone-50 dark:border-emerald-950/80 dark:text-stone-300 dark:hover:bg-surface"
                     >
                       <span>{isOpen ? 'Close' : 'Open'}</span>
                       {isOpen ? (
@@ -1113,7 +1112,7 @@ export function TestModeView({
                     {err && (
                       <div
                         role="alert"
-                        className="flex flex-col gap-2.5 rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-3 text-xs text-rose-900 dark:border-rose-900/60 dark:bg-rose-950/40 dark:text-rose-100 sm:flex-row sm:items-center sm:justify-between"
+                        className="flex flex-col gap-2.5 rounded-[10px] border border-rose-200 bg-rose-50 px-3.5 py-3 text-xs text-rose-900 dark:border-rose-900/60 dark:bg-rose-950/40 dark:text-rose-100 sm:flex-row sm:items-center sm:justify-between"
                       >
                         <div className="flex items-start gap-2">
                           <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-rose-700 dark:text-rose-300" aria-hidden="true" />
@@ -1123,7 +1122,7 @@ export function TestModeView({
                           type="button"
                           disabled={isLoading || isQueued}
                           onClick={() => requestTextTranslation(phrase, selectedModel)}
-                          className="inline-flex min-h-[36px] shrink-0 items-center justify-center gap-1.5 rounded-lg border border-rose-300 bg-white px-3 py-1.5 font-semibold text-rose-900 hover:bg-rose-100 disabled:opacity-50 dark:border-rose-800 dark:bg-rose-950 dark:text-rose-100 whitespace-nowrap"
+                          className="inline-flex min-h-[36px] shrink-0 items-center justify-center gap-1.5 rounded-lg border border-rose-300 bg-surface px-3 py-1.5 font-semibold text-rose-900 hover:bg-rose-100 disabled:opacity-50 dark:border-rose-800 dark:bg-rose-950 dark:text-rose-100 whitespace-nowrap"
                         >
                           <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
                           <span>Retry</span>
@@ -1133,14 +1132,14 @@ export function TestModeView({
 
                     {/* Translation Result */}
                     {isLoading && !evalItem?.output && (
-                      <div className="flex items-center gap-2 rounded-xl bg-[#FAF9F5] px-3.5 py-3 text-xs font-medium text-stone-700 dark:bg-[#0D1310] dark:text-stone-300">
+                      <div className="flex items-center gap-2 rounded-[10px] bg-sunken px-3.5 py-3 text-xs font-medium text-stone-700 dark:bg-sunken dark:text-stone-300">
                         <Loader2 className="h-4 w-4 animate-spin text-emerald-700 dark:text-amber-300" aria-hidden="true" />
                         <span>{statusText}</span>
                       </div>
                     )}
 
                     {evalItem?.output && (
-                      <div className="rounded-xl bg-[#FAF9F5] p-3.5 dark:bg-[#0D1310] space-y-2">
+                      <div className="rounded-[10px] bg-sunken p-3.5 dark:bg-sunken space-y-2">
                         <div className="flex flex-wrap items-center justify-between gap-2">
                           <span className="text-xs font-semibold text-amber-800 dark:text-amber-300">
                             Model translation ({evalItem.resolvedTargetLanguage ?? phrase.targetLanguage})
@@ -1182,7 +1181,7 @@ export function TestModeView({
                                 rating: opt.value,
                               })
                             }
-                            className={`inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border px-3.5 py-2 text-xs font-semibold transition-colors whitespace-nowrap ${ratingButtonClass(
+                            className={`inline-flex min-h-[44px] items-center gap-1.5 rounded-[10px] border px-3.5 py-2 text-xs font-semibold transition-colors whitespace-nowrap ${ratingButtonClass(
                               evalItem?.rating,
                               opt.value,
                             )}`}
@@ -1212,7 +1211,7 @@ export function TestModeView({
                             })
                           }
                           placeholder="Type a better / more natural version…"
-                          className="min-h-[44px] w-full rounded-xl border border-stone-300 bg-[#FAF9F5] px-3.5 py-2 text-sm text-stone-900 placeholder:text-stone-400 focus:border-amber-600 focus:outline-none dark:border-emerald-900/80 dark:bg-[#0D1310] dark:text-stone-100 dark:placeholder:text-stone-500"
+                          className="min-h-[44px] w-full rounded-[10px] border border-stone-300 bg-sunken px-3.5 py-2 text-sm text-stone-900 placeholder:text-stone-400 focus:border-amber-600 focus:outline-none dark:border-emerald-900/80 dark:bg-sunken dark:text-stone-100 dark:placeholder:text-stone-500"
                         />
                       </div>
                     </div>
