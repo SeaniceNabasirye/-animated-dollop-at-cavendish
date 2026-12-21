@@ -103,6 +103,19 @@ npm run build
 
 > **Never commit your `.env` file or share your API key.**
 
+## Deploying
+
+The app is a Vite front end plus an Express API. It runs on Vercel or on any Node host.
+
+**Vercel:** import the repository. `vercel.json` already sets the build, the output folder, and the API function. Add these environment variables in the project settings, then redeploy:
+
+- `GEMINI_API_KEY` (required)
+- `APP_URL`, `PRIMARY_MODEL`, `SECONDARY_MODEL`, and `LIVE_MODEL` (optional)
+
+**Other Node hosts (Render, Railway, Fly.io):** build with `npm install && npm run build`, start with `npm start`, and set the same environment variables.
+
+The live voice translator connects the browser straight to Gemini Live. The server only issues a short-lived, single-use token, so the API key stays on the server. Microphone access needs HTTPS, which Vercel provides.
+
 ## Limitations
 
 Luganda is a low-resource language, so translation quality can vary. Use the confidence badge and verify important text with a native speaker.

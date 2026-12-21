@@ -5,7 +5,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { GoogleGenAI, ThinkingLevel, Type } from '@google/genai';
-import { attachLiveTranslator } from './live';
+import { createLiveToken, detectLanguage, parseLiveRequest } from './live.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -975,9 +975,9 @@ function parseModelChoice(raw: unknown): ModelChoice {
   return 'primary';
 }
 
-async function startServer() {
+// The API only. Locally it runs inside startServer(); on Vercel, api/index.ts exports it as a function.
+export function createApiApp() {
   const app = express();
-  const port = Number(process.env.PORT || 3000);
 
   app.use(express.json({ limit: '2mb' }));
 
@@ -1130,6 +1130,41 @@ async function startServer() {
     }
   });
 
+  // Live voice: hand the browser a short-lived token so it can talk to Gemini Live directly.
+  app.post('/api/live-token', async (req: Request, res: Response) => {
+    const request = parseLiveRequest(req.body);
+    if (!request) {
+      res.status(400).json({
+        error: 'Choose a valid source and target language. The two languages must be different.',
+      });
+      return;
+    }
+    try {
+      res.json(await createLiveToken(request));
+    } catch (err) {
+      console.error('[live-token] failed:', err instanceof Error ? err.message : err);
+      const classified = classifyModelError(err);
+      res.status(classified.status).json({ code: classified.code, error: classified.error });
+    }
+  });
+
+  app.post('/api/detect-language', async (req: Request, res: Response) => {
+    const body = req.body as Record<string, unknown> | undefined;
+    const text = typeof body?.text === 'string' ? body.text.trim() : '';
+    if (!text || text.length > 1000) {
+      res.status(400).json({ error: 'Provide text under 1,000 characters.' });
+      return;
+    }
+    res.json({ language: await detectLanguage(text) });
+  });
+
+  return app;
+}
+
+async function startServer() {
+  const app = createApiApp();
+  const port = Number(process.env.PORT || 3000);
+
   if (process.env.NODE_ENV !== 'production') {
     const { createServer: createViteServer } = await import('vite');
     const vite = await createViteServer({
@@ -1145,16 +1180,18 @@ async function startServer() {
     });
   }
 
-  const httpServer = app.listen(port, '0.0.0.0', () => {
+  app.listen(port, '0.0.0.0', () => {
     const models = getConfiguredModels();
     console.log(
       `Mukwano-Rafiki server listening on http://localhost:${port} (primary=${models.primaryModel}, secondary=${models.secondaryModel})`,
     );
   });
-  attachLiveTranslator(httpServer);
 }
 
-startServer().catch((err) => {
-  console.error('Fatal server startup error:', err);
-  process.exit(1);
-});
+// On Vercel the API is imported by api/index.ts and must not start its own listener.
+if (!process.env.VERCEL) {
+  startServer().catch((err) => {
+    console.error('Fatal server startup error:', err);
+    process.exit(1);
+  });
+}

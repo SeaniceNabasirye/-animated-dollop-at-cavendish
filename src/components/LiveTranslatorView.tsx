@@ -3,6 +3,11 @@ import { Loader2, Mic, Square } from 'lucide-react';
 import type { DomainOption, LanguageName, TargetLanguageOption } from '../types';
 import { TranscriptBlock } from './LanguageBlock';
 import { PcmPlayer, startMicrophone, type MicrophoneCapture } from '../utils/liveAudio';
+import {
+  detectSpokenLanguage,
+  openLiveSession,
+  type LiveSession,
+} from '../utils/liveSession';
 
 type SourceOption = 'Auto' | LanguageName;
 type TargetOption = Exclude<TargetLanguageOption, 'Auto'>;
@@ -39,13 +44,13 @@ export function LiveTranslatorView() {
   const [turns, setTurns] = useState<LiveTurn[]>([]);
   const [pending, setPending] = useState<PendingText>(EMPTY_PENDING);
 
-  const wsRef = useRef<WebSocket | null>(null);
+  const sessionRef = useRef<LiveSession | null>(null);
   const micRef = useRef<MicrophoneCapture | null>(null);
   const playerRef = useRef<PcmPlayer | null>(null);
   const pendingRef = useRef<PendingText>(EMPTY_PENDING);
-  const detectedRef = useRef<string | undefined>(undefined);
   const turnSettingsRef = useRef({ sourceLanguage, targetLanguage });
-  const intentionalCloseRef = useRef(false);
+  // Incremented on every start and stop, so callbacks from an old session are ignored.
+  const runRef = useRef(0);
 
   const sameLanguage = sourceLanguage !== 'Auto' && sourceLanguage === targetLanguage;
   const busy = status !== 'idle';
@@ -55,135 +60,54 @@ export function LiveTranslatorView() {
     setPending(next);
   }
 
-  function finishTurn() {
+  function completeTurn() {
     const current = pendingRef.current;
-    if (current.heard.trim() || current.translated.trim()) {
-      const { sourceLanguage: src, targetLanguage: tgt } = turnSettingsRef.current;
-      const turn: LiveTurn = {
-        id: `live-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
-        sourceLanguage: src,
-        detectedLanguage: detectedRef.current,
-        targetLanguage: tgt,
-        heard: current.heard.trim(),
-        translated: current.translated.trim(),
-      };
-      setTurns((prev) => [turn, ...prev].slice(0, 20));
-    }
-    detectedRef.current = undefined;
     updatePending(EMPTY_PENDING);
+
+    const heard = current.heard.trim();
+    const translated = current.translated.trim();
+    if (!heard && !translated) return;
+
+    const { sourceLanguage: src, targetLanguage: tgt } = turnSettingsRef.current;
+    const id = `live-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
+    setTurns((prev) =>
+      [{ id, sourceLanguage: src, targetLanguage: tgt, heard, translated }, ...prev].slice(0, 20),
+    );
+
+    // With Auto-detect, name the spoken language after the turn so the tag is accurate.
+    if (src === 'Auto' && heard) {
+      void detectSpokenLanguage(heard).then((language) => {
+        if (language && KNOWN_LANGUAGES.includes(language)) {
+          setTurns((prev) =>
+            prev.map((turn) => (turn.id === id ? { ...turn, detectedLanguage: language } : turn)),
+          );
+        }
+      });
+    }
   }
 
   function teardown() {
-    intentionalCloseRef.current = true;
-    const ws = wsRef.current;
-    wsRef.current = null;
-    if (ws) {
-      if (ws.readyState === WebSocket.OPEN) {
-        ws.send(JSON.stringify({ type: 'stop' }));
-      }
-      ws.close();
-    }
+    sessionRef.current?.close();
+    sessionRef.current = null;
     micRef.current?.stop();
     micRef.current = null;
     playerRef.current?.close();
     playerRef.current = null;
   }
 
-  function handleServerMessage(raw: string) {
-    let msg: { type: string; text?: string; data?: string; error?: string; language?: string };
-    try {
-      msg = JSON.parse(raw) as typeof msg;
-    } catch {
-      return;
-    }
-
-    switch (msg.type) {
-      case 'ready': {
-        void beginMicrophone();
-        break;
-      }
-      case 'heard': {
-        if (msg.text) {
-          updatePending({ ...pendingRef.current, heard: pendingRef.current.heard + msg.text });
-        }
-        break;
-      }
-      case 'translated': {
-        if (msg.text) {
-          updatePending({
-            ...pendingRef.current,
-            translated: pendingRef.current.translated + msg.text,
-          });
-        }
-        break;
-      }
-      case 'detected': {
-        if (msg.language && KNOWN_LANGUAGES.includes(msg.language)) {
-          detectedRef.current = msg.language;
-        }
-        break;
-      }
-      case 'audio': {
-        if (msg.data) playerRef.current?.enqueue(msg.data);
-        break;
-      }
-      case 'interrupted': {
-        playerRef.current?.stop();
-        break;
-      }
-      case 'turn_complete': {
-        finishTurn();
-        break;
-      }
-      case 'error': {
-        setError(msg.error ?? 'The live translator ran into a problem. Please try again.');
-        teardown();
-        setStatus('idle');
-        break;
-      }
-      case 'closed': {
-        if (!intentionalCloseRef.current) {
-          setError('The live translator session ended. Press Start to begin again.');
-          teardown();
-          setStatus('idle');
-        }
-        break;
-      }
-      default:
-        break;
-    }
+  function failWith(message: string) {
+    setError(message);
+    teardown();
+    setStatus('idle');
   }
 
-  async function beginMicrophone() {
-    const ws = wsRef.current;
-    if (!ws) return;
-    try {
-      micRef.current = await startMicrophone((chunk) => {
-        if (ws.readyState === WebSocket.OPEN) ws.send(chunk);
-      });
-      if (wsRef.current !== ws) {
-        micRef.current.stop();
-        micRef.current = null;
-        return;
-      }
-      setStatus('live');
-    } catch (err) {
-      const denied = err instanceof DOMException && err.name === 'NotAllowedError';
-      setError(
-        denied
-          ? 'Microphone access is blocked. Allow the microphone for this site and try again.'
-          : 'Could not open the microphone. Check that a microphone is connected.',
-      );
-      teardown();
-      setStatus('idle');
-    }
-  }
-
-  function handleStart() {
+  async function handleStart() {
     if (busy || sameLanguage) return;
+    const runId = ++runRef.current;
+    const isCurrent = () => runRef.current === runId;
+
     setError(null);
     setStatus('connecting');
-    intentionalCloseRef.current = false;
     turnSettingsRef.current = { sourceLanguage, targetLanguage };
     updatePending(EMPTY_PENDING);
 
@@ -192,49 +116,94 @@ export function LiveTranslatorView() {
     player.prepare();
     playerRef.current = player;
 
-    const scheme = window.location.protocol === 'https:' ? 'wss' : 'ws';
-    const ws = new WebSocket(`${scheme}://${window.location.host}/api/live`);
-    wsRef.current = ws;
+    let session: LiveSession;
+    try {
+      session = await openLiveSession(
+        { sourceLanguage, targetLanguage, domain },
+        {
+          onHeard: (text) => {
+            if (isCurrent()) {
+              updatePending({ ...pendingRef.current, heard: pendingRef.current.heard + text });
+            }
+          },
+          onTranslated: (text) => {
+            if (isCurrent()) {
+              updatePending({
+                ...pendingRef.current,
+                translated: pendingRef.current.translated + text,
+              });
+            }
+          },
+          onAudio: (data) => {
+            if (isCurrent()) playerRef.current?.enqueue(data);
+          },
+          onInterrupted: () => {
+            if (isCurrent()) playerRef.current?.stop();
+          },
+          onTurnComplete: () => {
+            if (isCurrent()) completeTurn();
+          },
+          onError: (message) => {
+            if (isCurrent()) failWith(message);
+          },
+          onClosed: () => {
+            if (isCurrent()) {
+              failWith('The live translator session ended. Press Start to begin again.');
+            }
+          },
+        },
+      );
+    } catch (err) {
+      if (isCurrent()) {
+        failWith(
+          err instanceof Error && err.message
+            ? err.message
+            : 'Could not start the live translator. Please try again.',
+        );
+      }
+      return;
+    }
 
-    ws.onopen = () => {
-      ws.send(JSON.stringify({ type: 'start', sourceLanguage, targetLanguage, domain }));
-    };
-    ws.onmessage = (event) => {
-      if (typeof event.data === 'string') handleServerMessage(event.data);
-    };
-    ws.onerror = () => {
-      if (!intentionalCloseRef.current) {
-        setError('Could not reach the live translator server. Check that it is running.');
-        teardown();
-        setStatus('idle');
+    if (!isCurrent()) {
+      session.close();
+      return;
+    }
+    sessionRef.current = session;
+
+    try {
+      const mic = await startMicrophone((chunk) => sessionRef.current?.sendAudio(chunk));
+      if (!isCurrent()) {
+        mic.stop();
+        return;
       }
-    };
-    ws.onclose = () => {
-      if (!intentionalCloseRef.current && wsRef.current === ws) {
-        setError('The live translator connection closed. Press Start to try again.');
-        teardown();
-        setStatus('idle');
-      }
-    };
+      micRef.current = mic;
+      setStatus('live');
+    } catch (err) {
+      if (!isCurrent()) return;
+      const denied = err instanceof DOMException && err.name === 'NotAllowedError';
+      failWith(
+        denied
+          ? 'Microphone access is blocked. Allow the microphone for this site and try again.'
+          : 'Could not open the microphone. Check that a microphone is connected.',
+      );
+    }
   }
 
   function handleStop() {
     if (status === 'idle') return;
-    setStatus('stopping');
-    finishTurn();
+    runRef.current++;
+    completeTurn();
     teardown();
     setStatus('idle');
   }
 
   useEffect(() => {
     return () => {
-      intentionalCloseRef.current = true;
-      wsRef.current?.close();
+      runRef.current++;
+      sessionRef.current?.close();
       micRef.current?.stop();
       playerRef.current?.close();
     };
-    // Cleanup only runs on unmount.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const statusText =
@@ -335,7 +304,7 @@ export function LiveTranslatorView() {
             {status === 'idle' || status === 'stopping' ? (
               <button
                 type="button"
-                onClick={handleStart}
+                onClick={() => void handleStart()}
                 disabled={sameLanguage}
                 className="inline-flex min-h-[48px] flex-1 items-center justify-center gap-2.5 rounded-xl bg-emerald-800 px-6 py-3 text-base font-semibold text-white shadow-sm hover:bg-emerald-900 active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-65 dark:bg-emerald-600 dark:text-stone-950 dark:hover:bg-emerald-500"
               >
