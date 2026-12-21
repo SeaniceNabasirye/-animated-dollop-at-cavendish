@@ -58,6 +58,24 @@ If what the speaker says is already in ${target}, repeat it in ${target} without
 Translate naturally, like a native speaker, and keep respectful forms such as "Shikamoo". Use vocabulary for the ${domain} context where it fits. Wait for the speaker to finish before you speak.`;
 }
 
+async function detectLanguage(ai: GoogleGenAI, text: string): Promise<string | null> {
+  const model = (process.env.PRIMARY_MODEL ?? '').trim() || 'gemini-3.1-flash-lite';
+  try {
+    const res = await ai.models.generateContent({
+      model,
+      contents: `Which language is this text mainly written in: Luganda, Swahili, or English? Answer with exactly one word from that list, or "Other" if none fit.\n\nText: ${text}`,
+      config: { temperature: 0, maxOutputTokens: 8 },
+    });
+    const answer = (res.text ?? '').trim().toLowerCase();
+    if (answer.startsWith('luganda')) return 'Luganda';
+    if (answer.startsWith('swahili')) return 'Swahili';
+    if (answer.startsWith('english')) return 'English';
+  } catch (err) {
+    console.error('[live] language detection failed:', err instanceof Error ? err.message : err);
+  }
+  return null;
+}
+
 function sendJson(client: WebSocket, payload: Record<string, unknown>): void {
   if (client.readyState === WebSocket.OPEN) {
     client.send(JSON.stringify(payload));
@@ -67,6 +85,8 @@ function sendJson(client: WebSocket, payload: Record<string, unknown>): void {
 function handleClient(client: WebSocket, ai: GoogleGenAI | null, model: string): void {
   let session: Session | null = null;
   let closed = false;
+  let sourceLanguage = 'Auto';
+  let heardText = '';
 
   const closeSession = () => {
     if (session) {
@@ -123,6 +143,10 @@ function handleClient(client: WebSocket, ai: GoogleGenAI | null, model: string):
     if (session) return;
 
     const config = parseStart(msg);
+    if (config) {
+      sourceLanguage = config.sourceLanguage;
+      heardText = '';
+    }
     if (!config) {
       fail('Choose a valid source and target language. The two languages must be different.');
       return;
@@ -152,6 +176,7 @@ function handleClient(client: WebSocket, ai: GoogleGenAI | null, model: string):
             if (!content) return;
 
             if (content.inputTranscription?.text) {
+              heardText += content.inputTranscription.text;
               sendJson(client, { type: 'heard', text: content.inputTranscription.text });
             }
             if (content.outputTranscription?.text) {
@@ -167,7 +192,16 @@ function handleClient(client: WebSocket, ai: GoogleGenAI | null, model: string):
               sendJson(client, { type: 'interrupted' });
             }
             if (content.turnComplete) {
-              sendJson(client, { type: 'turn_complete' });
+              const heard = heardText.trim();
+              heardText = '';
+              if (ai && sourceLanguage === 'Auto' && heard) {
+                void detectLanguage(ai, heard).then((language) => {
+                  if (language) sendJson(client, { type: 'detected', language });
+                  sendJson(client, { type: 'turn_complete' });
+                });
+              } else {
+                sendJson(client, { type: 'turn_complete' });
+              }
             }
           },
           onerror: (event: ErrorEvent) => {

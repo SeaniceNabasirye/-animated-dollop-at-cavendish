@@ -375,7 +375,7 @@ export default function App() {
       </main>
 
       {/* Footer Note */}
-      <footer className="border-t border-stone-200/80 bg-white/60 px-4 py-4 text-center text-xs text-stone-600 dark:border-emerald-950/80 dark:bg-[#111915]/60 dark:text-stone-400 sm:px-6">
+      <footer className="border-t border-stone-200/80 bg-white/60 px-4 pt-4 pb-24 md:pb-4 text-center text-xs text-stone-600 dark:border-emerald-950/80 dark:bg-[#111915]/60 dark:text-stone-400 sm:px-6">
         <p className="mx-auto max-w-3xl leading-relaxed">
           Mukwano-Rafiki gives general advice, not professional medical, legal or financial advice.
         </p>

@@ -140,7 +140,8 @@ export function ChatView({
   onTranslateReply,
   onNavigateToResults,
 }: ChatViewProps) {
-  const [editingProfile, setEditingProfile] = useState(!profile.onboarded);
+  // Personalising is optional, so the chat opens first and the profile form stays collapsed.
+  const [editingProfile, setEditingProfile] = useState(false);
   const [draftName, setDraftName] = useState(profile.name);
   const [draftLang, setDraftLang] = useState<'' | LanguageName>(profile.preferredLanguage);
   const [draftAge, setDraftAge] = useState<'' | ProfileAgeGroup>(profile.ageGroup);
@@ -167,9 +168,6 @@ export function ChatView({
     setDraftLang(profile.preferredLanguage);
     setDraftAge(profile.ageGroup);
     setDraftInterest(profile.interest);
-    if (!profile.onboarded) {
-      setEditingProfile(true);
-    }
   }, [profile]);
 
   useEffect(() => {

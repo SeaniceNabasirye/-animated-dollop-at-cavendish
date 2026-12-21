@@ -20,6 +20,7 @@ import type {
 } from '../types';
 import { translateText } from '../utils/api';
 import { ConfidenceBadge } from './ConfidenceBadge';
+import { TranscriptBlock } from './LanguageBlock';
 
 interface TranslatorViewProps {
   history: HistoryItem[];
@@ -411,10 +412,21 @@ export function TranslatorView({
               <ConfidenceBadge level={result.confidence} />
             </div>
 
-            <div className="py-4">
-              <p className="text-xl font-semibold leading-snug text-stone-900 dark:text-stone-50 sm:text-2xl">
-                {result.translation}
-              </p>
+            <div className="grid grid-cols-1 gap-3 py-4 md:grid-cols-2">
+              <TranscriptBlock
+                label="Original"
+                language={result.detected_language}
+                text={lastInput}
+                tone="heard"
+                placeholder=""
+              />
+              <TranscriptBlock
+                label="Translation"
+                language={result.target_language}
+                text={result.translation}
+                tone="translated"
+                placeholder=""
+              />
             </div>
 
             {/* Cultural / ambiguity notes */}
