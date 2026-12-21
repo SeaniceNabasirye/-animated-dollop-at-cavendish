@@ -134,8 +134,8 @@ To contribute, fork the repository, create a branch, make your changes, run the 
 | Eleni | Documentation |
 | Dismas | Project Leader |
 | Kieth | Demo & Design |
-| Changkuoth | Swahili Tester |
-| Turuk | Luganda Tester |
+| Seanice | Language Tester |
+
 
 ## License
 
